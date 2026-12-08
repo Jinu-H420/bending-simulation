@@ -1719,9 +1719,11 @@ const BendingSimulator = () => {
       const m = location.hash.match(/^#open=(.+)$/);
       if (m) return JSON.parse(decodeURIComponent(m[1]));
       // #o=…＝同じ中身を英数字だけ（base64url）にした形。iPhone のアプリでリンクを押すと { [ " が崩れて別の形で開くため（2026-12-08）
-      const b = location.hash.match(/^#o=([A-Za-z0-9_-]+)$/);
+      // ?o=…（# の後ろを落とすアプリがあるので、こちらでも読む）。iPhone の Safari は末尾の = が無いと読めないので足す
+      const b = location.hash.match(/^#o=([A-Za-z0-9_-]+)/) || location.search.match(/[?&]o=([A-Za-z0-9_-]+)/);
       if (!b) return null;
-      const bin = atob(b[1].replace(/-/g, '+').replace(/_/g, '/'));
+      const s64 = b[1].replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(s64 + '='.repeat((4 - (s64.length % 4)) % 4));
       return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
     } catch { return null; }
   })());
@@ -2169,7 +2171,13 @@ const BendingSimulator = () => {
     applyParams(L.params);
     setLinkNote(L.note || '');
     goFailRef.current = true;
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(null, '', location.pathname + location.search.replace(/([?&])o=[A-Za-z0-9_-]+&?/, '$1').replace(/[?&]$/, ''));
+  }, []);
+  // 開いたままの画面で別のリンクを押したとき（# の後ろだけ変わると読み直されない）も、その形を開く
+  useEffect(() => {
+    const on = () => { if (/^#(o|open)=/.test(location.hash)) location.reload(); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
   }, []);
   // 形が入って判定が落ち着いたら、最初に当たる工程の、当たる瞬間で止める
   useEffect(() => {

@@ -1717,7 +1717,12 @@ const BendingSimulator = () => {
   const linkRef = useRef((() => {
     try {
       const m = location.hash.match(/^#open=(.+)$/);
-      return m ? JSON.parse(decodeURIComponent(m[1])) : null;
+      if (m) return JSON.parse(decodeURIComponent(m[1]));
+      // #o=…＝同じ中身を英数字だけ（base64url）にした形。iPhone のアプリでリンクを押すと { [ " が崩れて別の形で開くため（2026-12-08）
+      const b = location.hash.match(/^#o=([A-Za-z0-9_-]+)$/);
+      if (!b) return null;
+      const bin = atob(b[1].replace(/-/g, '+').replace(/_/g, '/'));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
     } catch { return null; }
   })());
   const [linkNote, setLinkNote] = useState('');

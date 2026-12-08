@@ -909,11 +909,22 @@ function reachCheck(part, seq, stepIdx, vHalf) {
 // 自動段取り探索（Dr.ABE_Bend相当の簡易版）
 // 曲げ順×姿勢（左右反転・表裏）をDFSで総当りし、粗ストローク走査で干渉チェック
 // ============================================================================
+// 突き当て（バックゲージ）が届くのは、曲げ線から奥へ 2000mm くらいまで（2026-12-08 ユーザー）。
+// 画面の断面図は右が奥（突き当て側）。曲げ始めの姿勢で、右へ出ている板の一番遠い所が突き当てまでの距離。
+// これを超える入れ方は ✕（長い側を手前＝左にして入れる）
+const GAUGE_MAX = 2000;
+function gaugeReach(part, seq, idx, vHalf) {
+  const ch = computeChain(part, seq, idx, 0, vHalf);
+  return Math.max(0, ...ch.pts.map((q) => q[0]));
+}
+
 function stepFeasible(part, prefix, st, vHalf, diePolys, punchType, punchFlip, chukanSel, openGap = 0, need = -0.05) {
   const seq = [...prefix, st];
   const idx = prefix.length;
   // アクティブ曲げの左右のフランジがV肩に届かなければ不可
   if (!reachCheck(part, seq, idx, vHalf).ok) return false;
+  // 奥（右）の板が突き当ての届く所より長ければ不可
+  if (!st.press && gaugeReach(part, seq, idx, vHalf) > GAUGE_MAX) return false;
   const exArc = shoulderReach(vHalf, part.t, 90) + part.t;
   // 画面の判定と同じストローク（開き・持ち上がり込み）で見る。
   // ここが違うと「探索では通るのに判定は✕」というちぐはぐが起きる。
@@ -1935,6 +1946,9 @@ const BendingSimulator = () => {
       // V肩に届かないフランジ（最小フランジ割れ）。中押しは押し戻すだけなので見ない
       const reach = simSeq[si].press ? { ok: true } : reachCheck(simPart, simSeq, si, vHalf);
       const reachNG = reach.ok ? null : +reach.need.toFixed(1);
+      // 奥（右）の板が突き当ての届く 2000mm を超えるか
+      const gr = simSeq[si].press ? 0 : gaugeReach(simPart, simSeq, si, vHalf);
+      const gaugeNG = gr > GAUGE_MAX ? Math.round(gr) : null;
       const exArc = exArcAt(si);
       for (let p = 0; p <= 1.0001; p += 0.04) {
         const { bendProg, lift } = strokeState(p, openGap);
@@ -1948,7 +1962,7 @@ const BendingSimulator = () => {
           break;
         }
       }
-      return { orientationNG, firstHit, reachNG, worst, kind: simSeq[si].kind || null };
+      return { orientationNG, firstHit, reachNG, gaugeNG, worst, kind: simSeq[si].kind || null };
     });
   }, [simPart, simSeq, vHalf, pressHalf, diePolys, punchType, punchFlip, chukanSel, t, openGap, bends, hitAt, reachVer]);
   const worstGap = useMemo(() => Math.min(...verdicts.map((v) => v.worst)), [verdicts]);
@@ -1966,7 +1980,7 @@ const BendingSimulator = () => {
     return { seg: zSteps[0].seg, flat, outer };
   }, [zSteps, part, seq, vHalf, diePolys, punchType, punchFlip, chukanSel, openGap, inputMode, nobiPerBend, t]);
 
-  const noHit = verdicts.every((v) => !v.firstHit && !v.orientationNG && !v.reachNG);
+  const noHit = verdicts.every((v) => !v.firstHit && !v.orientationNG && !v.reachNG && !v.gaugeNG);
   // 特殊ヤゲン（中低）は中央の窓の中でしか使えない。窓を超えると両端の全高部に当たる。
   const punchSpecial = PUNCH_LIB[punchType] ? PUNCH_LIB[punchType].special : null;
   const winNG = punchSpecial && bendLen > punchSpecial.win ? punchSpecial : null;
@@ -2157,7 +2171,7 @@ const BendingSimulator = () => {
     if (!goFailRef.current) return;
     const id = setTimeout(() => {
       goFailRef.current = false;
-      const i = verdicts.findIndex((v) => v.firstHit || v.reachNG || v.orientationNG);
+      const i = verdicts.findIndex((v) => v.firstHit || v.reachNG || v.gaugeNG || v.orientationNG);
       if (i < 0) { setStep(simSeq.length - 1); setProg(1); return; }
       setStep(i);
       setProg(verdicts[i].firstHit ? Math.min(1, verdicts[i].firstHit.prog + 0.04) : 1);
@@ -2991,8 +3005,8 @@ const BendingSimulator = () => {
                 onClick={() => { setStep(i); setProg(1); setPlaying(false); }}
                 className={`px-2.5 py-1 rounded text-xs font-mono border transition ${
                   step === i ? 'border-sky-400 bg-sky-900/40' : 'border-slate-700 bg-slate-900'
-                } ${v.firstHit || v.orientationNG || v.reachNG ? 'text-red-300' : 'text-emerald-300'}`}>
-                工程{i + 1}{v.kind ? `（${v.kind === 'へ' ? 'への字' : '中押し'}）` : ''} {v.orientationNG ? '要反転' : v.reachNG ? `✕ フランジ不足(${v.reachNG}mm必要)` : v.firstHit ? `✕ ${Math.round(v.firstHit.prog * 100)}%で${v.firstHit.where || '工具'}に干渉 ${(-v.firstHit.gap).toFixed(1)}mm` : `○ 余裕${Number.isFinite(v.worst) ? v.worst.toFixed(1) : '—'}mm`}
+                } ${v.firstHit || v.orientationNG || v.reachNG || v.gaugeNG ? 'text-red-300' : 'text-emerald-300'}`}>
+                工程{i + 1}{v.kind ? `（${v.kind === 'へ' ? 'への字' : '中押し'}）` : ''} {v.orientationNG ? '要反転' : v.reachNG ? `✕ フランジ不足(${v.reachNG}mm必要)` : v.gaugeNG ? `✕ 奥の板 ${v.gaugeNG}mm（突き当ては${GAUGE_MAX}まで）` : v.firstHit ? `✕ ${Math.round(v.firstHit.prog * 100)}%で${v.firstHit.where || '工具'}に干渉 ${(-v.firstHit.gap).toFixed(1)}mm` : `○ 余裕${Number.isFinite(v.worst) ? v.worst.toFixed(1) : '—'}mm`}
               </button>
             ))}
           </div>

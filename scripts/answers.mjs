@@ -8,7 +8,7 @@ const lines = readFileSync(new URL('../bending-simulator.jsx', import.meta.url),
 const end = lines.findIndex((l) => l.startsWith('function FinishedPreview'));
 const E = new Function(
   lines.slice(0, end).filter((l) => !l.startsWith('import ')).join('\n') +
-  '\nreturn { smallVCheck, nobiAtAngle, lookupNobi, resolveDie, searchSequences, toolsFor };',
+  '\nreturn { smallVCheck, nobiAtAngle, lookupNobi, resolveDie, searchSequences, toolsFor, gaugeReach, GAUGE_MAX };',
 )();
 
 const sv = (t, V) => E.smallVCheck('鉄', t, V) || {};
@@ -36,6 +36,17 @@ const ramOf = (sel, machine) => {
   return `幅${Math.round(Math.max(...xs) - Math.min(...xs))}・刃先から${Math.round(-Math.max(...r.map((q) => q[1])))}`;
 };
 
+// 突き当ては奥（画面の右）で 2000mm まで（2026-12-08）。長い底の板（t12・底2300・両側に斜めの辺2つずつ・内角145.6°×4・V100）は、
+// どの工程も 奥の板 2000 以下（長い側を手前）の入れ方で曲がること
+const gaugeCase = () => {
+  const info = E.resolveDie('lib:01860:0', 20, 30, true, 'hd3504nt');
+  const dirs = [-1, 1, 1, -1];
+  const part = { t: 12, segs: [140, 175, 2300, 175, 140], bends: dirs.map((dir) => ({ angle: 34.4, dir })), grow: dirs.map(() => 0) };
+  const { sols } = E.searchSequences(part, info.vHalf, info.polys, '904061', false, 'std', 1);
+  if (!sols.length) return '曲がる段取りが見つからない';
+  return sols[0].every((_, i) => E.gaugeReach(part, sols[0], i, info.vHalf) <= E.GAUGE_MAX);
+};
+
 // [言われた日・言われたこと, 実際の値, 正しい値]
 const ANSWERS = [
   ['2026-10-16 PL9 V40 は L500 まで', () => sv(9, 40).maxL, 500],
@@ -51,6 +62,7 @@ const ANSWERS = [
   ['2026-11-19 HG2203 の上型：ホルダー（中間板）の上は細い柱（写真から概算 幅65。実測したら直す）。柱はホルダの肩から', () => ramOf('ins:974061:stack', 'hg2203'), '幅65・刃先から240'],
   ['2026-11-24 HD3504NT の上型も HG2203 と同じ形（開いた直後に前の形で出ていた）', () => ramOf('lib:03600:0', 'hd3504nt'), '幅65・刃先から240'],
   ['2026-11-24 開いた直後の型（HD3504NT 30540）も同じ形', () => ramOf('lib:30540:1', 'hd3504nt'), '幅65・刃先から240'],
+  ['2026-12-08 突き当ては奥（右）で2000まで。底2300の長い板は長い側を手前にして曲がる', gaugeCase, true],
   ['2026-11-18 6か所曲げの入力で重くならない（段取りを探す回数 1536 回まで）', tried6, true],
 ];
 

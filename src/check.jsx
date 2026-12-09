@@ -6,7 +6,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   pickDie, resolveDie, lookupTable, NOBI_TABLE, MINOUT_TABLE, searchSequences, reachCheck,
   computeChain, toolsFor, minGap, shoulderReach, strokeState, MACHINE_DIES, MACHINE_LIB, dieLabel,
-  DIE_STOCK, DIE_UNIT_LEN, PL22_MAX_LEN, smallVCheck, smallVNgWhy, setSmallVRecs, setReachRecs, matDies,
+  DIE_STOCK, DIE_UNIT_LEN, PL22_MAX_LEN, smallVCheck, baseVLenCheck, smallVNgWhy, setSmallVRecs, setReachRecs, matDies,
 } from '../bending-simulator.jsx';
 import { rescuePunch, nakaPlan, recMatch, recText, METHOD_JA, actA, Z_ACT_ON, outNgMatch, CAUSE_JA } from '../zu/judge.js';
 import { learned, gapLimit, deviceId, sameKey, byNewest } from './records.js';
@@ -123,9 +123,9 @@ function lenLimit(V, t, machine, sel) {
 function withLength(r, { L, t, mat }) {
   if (!(L > 0) || r.skip) return r;
   const lim = lenLimit(r.V, t, r.machine, r.sel);
-  const sv = smallVCheck(mat, t, r.V);
+  const sv = smallVCheck(mat, t, r.V) || baseVLenCheck(mat, t, r.V);
   // 小さいVの最長L（実績）が機械・ダイの長さより短ければ、表示する上限もそれにする
-  const svLim = sv && sv.maxL != null && sv.maxL < lim.v ? { v: sv.maxL, why: `t${t}・小さいV${r.V}の実績` } : null;
+  const svLim = sv && sv.maxL != null && sv.maxL < lim.v ? { v: sv.maxL, why: `t${t}・${sv.base ? '' : '小さい'}V${r.V}の実績` } : null;
   const out = { ...r, lenLim: svLim || lim, smallV: sv || null };
   if (L > lim.v) {
     return { ...out, ok: false, why: `${r.ok ? '' : `${r.why}。さらに`}曲げ長さ L ${L}mm が長すぎます（${lim.why}で ${lim.v}mm まで）` };
@@ -134,7 +134,7 @@ function withLength(r, { L, t, mat }) {
     return { ...out, ok: false, why: `${r.ok ? '' : `${r.why}。さらに`}板厚 t${t} の基準は V${sv.baseV}。${smallVNgWhy(sv, r.V)}` };
   }
   if (sv && sv.maxL != null && L > sv.maxL) {
-    return { ...out, ok: false, why: `${r.ok ? '' : `${r.why}。さらに`}板厚 t${t} の基準は V${sv.baseV}。小さい V${r.V} は L ${sv.maxL}mm までです（実績）` };
+    return { ...out, ok: false, why: `${r.ok ? '' : `${r.why}。さらに`}${sv.base ? '' : `板厚 t${t} の基準は V${sv.baseV}。小さい `}V${r.V} は L ${sv.maxL}mm までです（実績）` };
   }
   return out;
 }

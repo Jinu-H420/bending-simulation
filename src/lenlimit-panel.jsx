@@ -2,18 +2,23 @@
 // 2026-10-16 ユーザー：「PL9 で V40 は L500 まで」のように実績の確認で分かったら、Webアプリに入れれば判定に反映するように。
 // 置き場所は共有フォルダ bendsim.json の lenLimits（鍵 '材質|板厚|V' で1件）。プログラムの SMALLV_MAXL より優先する。
 import React, { useState, useEffect } from 'react';
-import { NOBI_TABLE, smallVCheck, SMALLV_MAXL } from '../bending-simulator.jsx';
+import { NOBI_TABLE, smallVCheck, SMALLV_MAXL, pickDie } from '../bending-simulator.jsx';
 import { deviceId } from './records.js';
 import './lenlimit.css';
 
 // その板厚で使う、基準より小さいV（折り曲げ表でその板厚を扱う型だけ）
+// 基準のV（PL9 なら V80）も並べる。耐圧で長さに限りがあれば登録できるように（2026-12-09 ユーザー）
+function baseVOf(m, t) {
+  const b = pickDie(m, t);
+  return b && b.v ? Number(String(b.v).replace(/\D/g, '')) : null;
+}
 export function smallVs(mat, t) {
   const m = mat === '縞' ? '縞' : '鉄';
   const tab = NOBI_TABLE[m] || {};
   return Object.keys(tab).map(Number).filter((V) => {
     const ts = Object.keys(tab[V] || {}).map(Number);
     return ts.length && t <= Math.max(...ts) + 1.5 && t >= Math.min(...ts) - 1 && smallVCheck(m, t, V);
-  }).sort((a, b) => a - b);
+  }).concat(baseVOf(m, t) ? [baseVOf(m, t)] : []).sort((a, b) => a - b);
 }
 
 export function LenLimitPanel({ mat, t, pickV, list, dir, save, drop, msg }) {
@@ -42,9 +47,9 @@ export function LenLimitPanel({ mat, t, pickV, list, dir, save, drop, msg }) {
   };
   return (
     <div className="lenreg">
-      <div className="lenreg-h">小さいVの最長L（耐圧）を登録</div>
+      <div className="lenreg-h">Vごとの最長L（耐圧）を登録</div>
       <div className="lenreg-hint">
-        板厚 t{tt} の基準は V{sv ? sv.baseV : '—'}。それより小さいVは、長いと金型の耐圧が足りず曲がりません。
+        板厚 t{tt} の基準は V{baseVOf(m, tt) || '—'}。それより小さいVは、長いと金型の耐圧が足りず曲がりません（基準のVも、長さに限りがあれば登録できます）。
         確かめた「L 何mm まで曲がる」を入れると、次の判定から、それより長いものは ✕ になります。
       </div>
       <div className="lenreg-row">

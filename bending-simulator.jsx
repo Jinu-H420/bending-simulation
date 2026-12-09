@@ -1269,6 +1269,17 @@ function smallVCheck(mat, t, V) {
   return { baseV, maxL: reg ? reg.maxL : SMALLV_MAXL[k] != null ? SMALLV_MAXL[k] : null, reg: reg || null,
     ngL: SMALLV_NGL[k] != null ? SMALLV_NGL[k] : null, key: k };
 }
+// 基準のV（例：PL9 の V80）も、耐圧で長さに限りがあると登録されたときだけ最長Lを当てはめる（2026-12-09 ユーザー：PL9 は V80 も使う）
+function baseVLenCheck(mat, t, V) {
+  const m = mat === '縞' ? '縞' : '鉄';
+  const b = pickDie(m, t);
+  const baseV = b && b.v ? Number(String(b.v).replace(/\D/g, '')) : null;
+  if (!baseV || V !== baseV) return null;
+  const k = `${m}|${t}|${V}`;
+  const reg = SMALLV_REC[k];
+  const maxL = reg ? reg.maxL : SMALLV_MAXL[k] != null ? SMALLV_MAXL[k] : null;
+  return maxL == null ? null : { baseV, maxL, reg: reg || null, ngL: null, key: k, base: true };
+}
 const DIE_STOCK = { 8: 5, 12: 5, 16: 5, 20: 5, 25: 5, 32: 2, 40: 5, 50: 5, 63: 1, 80: 5, 100: 5, 125: 5, 160: 5 };
 // シミュレーターの幾何だけで、その段差をどこまで小さくできるかを探す。
 // 実績と並べて見せるためのもの。判定そのものは実績（ZMIN）と干渉判定の
@@ -3769,6 +3780,7 @@ function PunchThumb({ id, flip }) {
 }
 
 export {
+  baseVLenCheck,
   pickDie, resolveDie, lookupTable, smallVNgWhy, NOBI_TABLE, NOBI_ANGLE, nobiAtAngle, MINOUT_TABLE, searchSequences, reachCheck,
   computeChain, toolsFor, minGap, shoulderReach, strokeState, MACHINE_DIES, MACHINE_LIB, dieLabel,
   DIE_STOCK, DIE_UNIT_LEN, PL22_MAX_LEN, punchLenCheck, SUTE_MIN_INNER, SUTE_MAX_H, SUTE_WIDE_INNER, SUTE_WIDE_MAX_H, suteMaxH, nakaOshi, PUNCH_LIB, Z_ACT_ON, smallVCheck, setSmallVRecs, SMALLV_MAXL, setReachRecs, matDies,

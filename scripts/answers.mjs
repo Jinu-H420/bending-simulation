@@ -8,7 +8,7 @@ const lines = readFileSync(new URL('../bending-simulator.jsx', import.meta.url),
 const end = lines.findIndex((l) => l.startsWith('function FinishedPreview'));
 const E = new Function(
   lines.slice(0, end).filter((l) => !l.startsWith('import ')).join('\n') +
-  '\nreturn { smallVCheck, nobiAtAngle, lookupNobi, resolveDie, searchSequences, toolsFor, gaugeReach, GAUGE_MAX };',
+  '\nreturn { smallVCheck, nobiAtAngle, lookupNobi, resolveDie, searchSequences, toolsFor, gaugeReach, GAUGE_MAX, baseVLenCheck, setSmallVRecs };',
 )();
 
 const sv = (t, V) => E.smallVCheck('鉄', t, V) || {};
@@ -47,6 +47,14 @@ const gaugeCase = () => {
   return sols[0].every((_, i) => E.gaugeReach(part, sols[0], i, info.vHalf) <= E.GAUGE_MAX);
 };
 
+// 基準のV（PL9 の V80）も最長Lを登録でき、登録したら当てはめる（2026-12-09）
+const baseVLen = () => {
+  E.setSmallVRecs([{ key: '鉄|9|80', maxL: 1000 }]);
+  const r = E.baseVLenCheck('鉄', 9, 80);
+  E.setSmallVRecs([]);
+  return r ? r.maxL : null;
+};
+
 // [言われた日・言われたこと, 実際の値, 正しい値]
 const ANSWERS = [
   ['2026-10-16 PL9 V40 は L500 まで', () => sv(9, 40).maxL, 500],
@@ -63,6 +71,7 @@ const ANSWERS = [
   ['2026-11-24 HD3504NT の上型も HG2203 と同じ形（開いた直後に前の形で出ていた）', () => ramOf('lib:03600:0', 'hd3504nt'), '幅65・刃先から240'],
   ['2026-11-24 開いた直後の型（HD3504NT 30540）も同じ形', () => ramOf('lib:30540:1', 'hd3504nt'), '幅65・刃先から240'],
   ['2026-12-08 突き当ては奥（右）で2000まで。底2300の長い板は長い側を手前にして曲がる', gaugeCase, true],
+  ['2026-12-09 PL9 は V80 も使う：基準の V80 も最長Lを登録して当てはめる', baseVLen, 1000],
   ['2026-11-18 6か所曲げの入力で重くならない（段取りを探す回数 1536 回まで）', tried6, true],
 ];
 

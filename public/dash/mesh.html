@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ワイヤーメッシュ曲げ V40</title>
+<style>
+body{margin:0;background:#0f172a;color:#e2e8f0;font-family:system-ui,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:12px 16px}
+h1{font-size:18px;margin:4px 0 8px}
+canvas{width:100%;background:#0b1222;border:1px solid #334155;border-radius:8px;touch-action:none}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:10px 0}
+label{font-size:15px}
+input[type=range]{width:220px;vertical-align:middle}
+button{font-size:15px;padding:6px 14px;border-radius:6px;border:0;background:#2563eb;color:#fff}
+.res{font-size:17px;font-weight:bold;padding:8px 12px;border-radius:6px;margin:8px 0}
+.ok{background:#14532d}.ng{background:#7f1d1d}
+table{border-collapse:collapse;font-size:14px}td{padding:2px 10px 2px 0}
+.note{font-size:13px;color:#94a3b8}
+</style></head><body><div class="w">
+<h1>ワイヤーメッシュ 6φ の曲げ（V40・幅60）</h1>
+<canvas id="c" width="720" height="560"></canvas>
+<div id="res" class="res"></div>
+<div class="row">
+ <label>曲げ角度 <input id="ang" type="range" min="60" max="180" step="1" value="90"> <b id="angv"></b></label>
+ <button id="play">▶ 曲げる</button>
+</div>
+<div class="row">
+ <label><input id="fb" type="checkbox" checked> FB6（幅67）をかます</label>
+ <label>曲げ線のずれ <input id="off" type="range" min="-8" max="8" step="0.5" value="0"> <b id="offv"></b></label>
+</div>
+<table id="tb"></table>
+<p class="note">図：ワイヤーメッシュ.tdf のダイ・台。丸棒（下の 6φ）は曲げ線から左右 37.5（ピッチ 75）。ヤゲンの形は仮です。赤＝丸棒がダイに当たっている。</p>
+</div>
+<script>
+const DIE=[[-29.99,-60,30,-60],[30,-60,30,0],[30,0,21.77,0],[21.77,0,20.93,-0.08],[20.93,-0.08,20.15,-0.33],[20.15,-0.33,19.44,-0.74],[19.44,-0.74,18.8,-1.3],[18.8,-1.3,16.01,-4.37],[16.01,-4.37,16.01,-5.84],[16.01,-5.84,2.95,-20.1],[2.95,-20.1,1.61,-21.03],[1.61,-21.03,0,-21.39],[0,-21.39,-1.62,-21.03],[-1.62,-21.03,-2.94,-20.1],[-2.94,-20.1,-16,-5.84],[-16,-5.84,-16,-4.37],[-16,-4.37,-18.82,-1.3],[-18.82,-1.3,-19.43,-0.74],[-19.43,-0.74,-20.14,-0.33],[-20.14,-0.33,-20.92,-0.08],[-20.92,-0.08,-21.74,0],[-21.74,0,-29.99,0],[-29.99,0,-29.99,-60],[-30,-115,30,-115],[30,-115,30,-95],[30,-95,37,-95],[37,-95,47,-78],[47,-78,47,-62],[47,-62,37,-45],[37,-45,30,-45],[30,-45,30,-60],[30,-60,-30,-60],[-30,-60,-30,-45],[-30,-45,-37,-45],[-37,-45,-47,-62],[-47,-62,-47,-78],[-47,-78,-37,-95],[-37,-95,-30,-95],[-30,-95,-30,-115],[87,-115,30,-115],[-86.99,-115,-29.99,-115],[107,-153,-86.99,-153],[-29.99,-100,-106.99,-100],[-86.99,-115,-86.99,-153],[-106.99,-153,-106.99,-100],[30,-100,107,-100],[87,-115,87,-153],[107,-153,107,-100]];
+const PITCH=37.5, R=3, WIRE=6, WHALF=64, FBH=6, FBHALF=33.5;
+// ダイ上面の右半分（板が載る所）の点。曲げの姿勢で板の下の線がここに接する
+const TOP=[];
+for(const s of DIE.slice(1,12)){for(let k=0;k<=10;k++)TOP.push([s[0]+(s[2]-s[0])*k/10,s[1]+(s[3]-s[1])*k/10]);}
+function segDist(px,py,s){const[x1,y1,x2,y2]=s,dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-x1-t*dx,py-y1-t*dy);}
+function inside(px,py){return Math.abs(px)<30&&py<0&&py>-60&&!(Math.abs(px)<16&&py>-21.4+Math.abs(px)*1.09)}
+function pose(angle,fb){
+  const th=(180-angle)/2*Math.PI/180, c=Math.cos(th), s=Math.sin(th);
+  const n=[-s,c];
+  let k=-1e9; for(const p of TOP)k=Math.max(k,n[0]*p[0]+n[1]*p[1]);
+  const Vy=k/c, h=WIRE+(fb?FBH:0);
+  return {th,c,s,Vy,h};
+}
+// 片側（sg=+1 右, -1 左）の、板の下の線からの位置 (along, normal) を絵の座標へ
+function pt(P,sg,a,nrm){return [sg*(a*P.c-nrm*P.s), P.Vy+a*P.s+nrm*P.c];}
+function bars(P,fb,off){
+  const nrm=fb?FBH-R:-R; // 丸棒の中心：FB ありは FB の下面と同じ高さに丸棒の下、なしは線材の下に
+  return [[-1,PITCH-off],[1,PITCH+off]].map(([sg,L])=>{const q=pt(P,sg,L,nrm+(fb?0:0));
+    let d=1e9;for(const sgm of DIE)d=Math.min(d,segDist(q[0],q[1],sgm));
+    const g=inside(q[0],q[1])?-d-R:d-R; return {q,g,sg};});
+}
+const cv=document.getElementById('c'),cx=cv.getContext('2d');
+const $=(id)=>document.getElementById(id);
+function draw(){
+  const ang=+$('ang').value, fb=$('fb').checked, off=+$('off').value;
+  $('angv').textContent=ang+'°'; $('offv').textContent=(off>0?'右へ':off<0?'左へ':'')+Math.abs(off)+'mm';
+  const P=pose(ang,fb), B=bars(P,fb,off);
+  const W=cv.width,H=cv.height,S=3.6,X=(x)=>W/2+x*S,Y=(y)=>H*0.42-y*S;
+  cx.clearRect(0,0,W,H);
+  // ダイ・台
+  cx.strokeStyle='#94a3b8';cx.lineWidth=1.5;cx.beginPath();
+  for(const s of DIE){cx.moveTo(X(s[0]),Y(s[1]));cx.lineTo(X(s[2]),Y(s[3]));}cx.stroke();
+  // 帯（FB・線材）
+  const band=(lo,hi,half,col)=>{cx.fillStyle=col;cx.beginPath();
+    const a=pt(P,-1,half,lo),b=pt(P,-1,0,lo),c2=pt(P,1,half,lo),d=pt(P,1,half,hi),e=pt(P,1,0,hi),f=pt(P,-1,half,hi);
+    // 内側（上面）の角は線の交点
+    const yi=(P.Vy*P.c+hi)/P.c, yo=P.Vy;
+    cx.moveTo(X(a[0]),Y(a[1]));cx.lineTo(X(0),Y(lo?(P.Vy*P.c+lo)/P.c:yo));cx.lineTo(X(c2[0]),Y(c2[1]));cx.lineTo(X(d[0]),Y(d[1]));cx.lineTo(X(0),Y(yi));cx.lineTo(X(f[0]),Y(f[1]));cx.closePath();cx.fill();};
+  if(fb)band(0,FBH,FBHALF,'#b45309');
+  band(fb?FBH:0,(fb?FBH:0)+WIRE,WHALF,'#38bdf8');
+  // 丸棒
+  for(const b of B){cx.fillStyle=b.g<0?'#ef4444':'#22c55e';cx.beginPath();cx.arc(X(b.q[0]),Y(b.q[1]),R*S,0,7);cx.fill();}
+  // ヤゲン（仮）
+  const tipY=(P.Vy*P.c+P.h)/P.c;cx.fillStyle='rgba(203,213,225,.35)';cx.beginPath();
+  cx.moveTo(X(0),Y(tipY));cx.lineTo(X(-12),Y(tipY+45));cx.lineTo(X(-12),Y(tipY+120));cx.lineTo(X(12),Y(tipY+120));cx.lineTo(X(12),Y(tipY+45));cx.closePath();cx.fill();
+  // 結果
+  // 曲げ始めからこの角度までの間で、いちばん近づいた所（途中で当たって、また離れることもあるため）
+  let mn=1e9;for(let a=180;a>=ang;a-=0.5){for(const b of bars(pose(a,fb),fb,off))mn=Math.min(mn,b.g);}
+  const gl=B[0].g,gr=B[1].g;
+  $('res').className='res '+(mn<0?'ng':'ok');
+  $('res').textContent=mn<0?`✕ 丸棒がダイに当たる（${(-mn).toFixed(1)}mm 食い込む）`:`○ 当たらない（曲げる途中でいちばん近い所 ${mn.toFixed(1)}mm）`;
+  $('tb').innerHTML=`<tr><td>左の丸棒とダイのすき間</td><td><b>${gl.toFixed(1)}mm</b></td></tr><tr><td>右の丸棒とダイのすき間</td><td><b>${gr.toFixed(1)}mm</b></td></tr><tr><td>ヤゲンの押し込み</td><td>${(-P.Vy).toFixed(1)}mm</td></tr>`;
+}
+let raf=null;
+$('play').onclick=()=>{const goal=+$('ang').value;let a=180;cancelAnimationFrame(raf);
+  const step=()=>{a=Math.max(goal,a-1.2);$('ang').value=a;draw();if(a>goal)raf=requestAnimationFrame(step);else $('ang').value=goal,draw();};
+  $('ang').value=180;step();};
+for(const id of ['ang','fb','off'])$(id).oninput=draw;
+draw();
+</script></body></html>

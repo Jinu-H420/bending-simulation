@@ -16,7 +16,7 @@ table{border-collapse:collapse;font-size:14px}td{padding:2px 10px 2px 0}
 .note{font-size:13px;color:#94a3b8}
 </style></head><body><div class="w">
 <h1>ワイヤーメッシュ 6φ の曲げ（V40・幅60）</h1>
-<canvas id="c" width="720" height="560"></canvas>
+<canvas id="c" width="720" height="820"></canvas>
 <div id="res" class="res"></div>
 <div class="row">
  <label>曲げ角度 <input id="ang" type="range" min="60" max="180" step="1" value="90"> <b id="angv"></b></label>
@@ -24,13 +24,15 @@ table{border-collapse:collapse;font-size:14px}td{padding:2px 10px 2px 0}
 </div>
 <div class="row">
  <label><input id="fb" type="checkbox" checked> FB6 をかます</label>
+ <label><input id="zm" type="checkbox"> 曲げる所を大きく</label>
  <label>曲げ線のずれ <input id="off" type="range" min="-8" max="8" step="0.5" value="0"> <b id="offv"></b></label>
 </div>
 <table id="tb"></table>
-<p class="note">図：ワイヤーメッシュ.tdf のダイ・台。丸棒（下の 6φ）は曲げ線から左右 37.5（ピッチ 75）。ヤゲンの形は仮です。赤＝丸棒がダイに当たっている。</p>
+<p class="note">図：ワイヤーメッシュ.tdf のダイ・台。丸棒（下の 6φ）は曲げ線から左右 37.5（ピッチ 75）。ヤゲン 904061・中間板・上の機械は、シミュレーター本体と同じ形（HD3504NT）。赤＝丸棒がダイに当たっている。</p>
 </div>
 <script>
 const DIE=[[-29.99,-60,30,-60],[30,-60,30,0],[30,0,21.77,0],[21.77,0,20.93,-0.08],[20.93,-0.08,20.15,-0.33],[20.15,-0.33,19.44,-0.74],[19.44,-0.74,18.8,-1.3],[18.8,-1.3,16.01,-4.37],[16.01,-4.37,16.01,-5.84],[16.01,-5.84,2.95,-20.1],[2.95,-20.1,1.61,-21.03],[1.61,-21.03,0,-21.39],[0,-21.39,-1.62,-21.03],[-1.62,-21.03,-2.94,-20.1],[-2.94,-20.1,-16,-5.84],[-16,-5.84,-16,-4.37],[-16,-4.37,-18.82,-1.3],[-18.82,-1.3,-19.43,-0.74],[-19.43,-0.74,-20.14,-0.33],[-20.14,-0.33,-20.92,-0.08],[-20.92,-0.08,-21.74,0],[-21.74,0,-29.99,0],[-29.99,0,-29.99,-60],[-30,-115,30,-115],[30,-115,30,-95],[30,-95,37,-95],[37,-95,47,-78],[47,-78,47,-62],[47,-62,37,-45],[37,-45,30,-45],[30,-45,30,-60],[30,-60,-30,-60],[-30,-60,-30,-45],[-30,-45,-37,-45],[-37,-45,-47,-62],[-47,-62,-47,-78],[-47,-78,-37,-95],[-37,-95,-30,-95],[-30,-95,-30,-115],[87,-115,30,-115],[-86.99,-115,-29.99,-115],[107,-153,-86.99,-153],[-29.99,-100,-106.99,-100],[-86.99,-115,-86.99,-153],[-106.99,-153,-106.99,-100],[30,-100,107,-100],[87,-115,87,-153],[107,-153,107,-100]];
+const TOOLS={"punch":[[[0,0],[6.15,6.59],[2.27,11.74],[-0.17,17.7],[-1,24.09],[-1,91.09],[-0.07,97.87],[2.67,104.13],[7,109.42],[7,120.09],[-7,120.09],[-7,150.09],[-17.39,150.09],[-20.16,132.59],[-17,132.59],[-17,124.59],[-20,124.59],[-20,23.65],[-5.04,7.61],[-6.14,6.58]],[[-51.02,270.79],[-51.02,206.33],[-40.29,199.15],[-40.29,173.99],[-35.79,173.99],[-35.79,147.26],[-30.09,125.99],[-20,125.99],[-20,152.09],[-7,152.09],[-7,120.09],[7,120.09],[7,152.09],[20,152.09],[20,125.99],[30.09,125.99],[35.79,147.26],[35.79,173.99],[40.29,173.99],[40.29,205.47],[35.79,205.47],[35.79,208.59],[44.2,208.59],[44.2,270.79],[22,270.79],[22,239.89],[-43,239.89],[-43,270.79]]],"ram":[[-43,239.89],[22,239.89],[22,340],[-43,340]]};
 const PITCH=37.5, R=3, WIRE=6, WHALF=64, FBH=6, FBHALF=33.5;
 // ダイ上面の右半分（板が載る所）の点。曲げの姿勢で板の下の線がここに接する
 const TOP=[];
@@ -58,7 +60,7 @@ function draw(){
   const ang=+$('ang').value, fb=$('fb').checked, off=+$('off').value;
   $('angv').textContent=ang+'°'; $('offv').textContent=(off>0?'右へ':off<0?'左へ':'')+Math.abs(off)+'mm';
   const P=pose(ang,fb), B=bars(P,fb,off);
-  const W=cv.width,H=cv.height,S=3.6,X=(x)=>W/2+x*S,Y=(y)=>H*0.42-y*S;
+  const zoom=$('zm').checked,W=cv.width,H=cv.height,S=zoom?4.2:1.9,X=(x)=>W/2+x*S,Y=(y)=>(zoom?H*0.45:H*0.63)-y*S;
   cx.clearRect(0,0,W,H);
   // ダイ・台
   cx.strokeStyle='#94a3b8';cx.lineWidth=1.5;cx.beginPath();
@@ -73,9 +75,12 @@ function draw(){
   band(fb?FBH:0,(fb?FBH:0)+WIRE,WHALF,'#38bdf8');
   // 丸棒
   for(const b of B){cx.fillStyle=b.g<0?'#ef4444':'#22c55e';cx.beginPath();cx.arc(X(b.q[0]),Y(b.q[1]),R*S,0,7);cx.fill();}
-  // ヤゲン（仮）
-  const tipY=(P.Vy*P.c+P.h)/P.c;cx.fillStyle='rgba(203,213,225,.35)';cx.beginPath();
-  cx.moveTo(X(0),Y(tipY));cx.lineTo(X(-12),Y(tipY+45));cx.lineTo(X(-12),Y(tipY+120));cx.lineTo(X(12),Y(tipY+120));cx.lineTo(X(12),Y(tipY+45));cx.closePath();cx.fill();
+  // ヤゲン 904061・中間板・上の機械（シミュレーター本体と同じ形。HD3504NT）
+  const tipY=(P.Vy*P.c+P.h)/P.c;
+  const poly=(pts,fill,stroke)=>{cx.beginPath();pts.forEach((q,i)=>(i?cx.lineTo:cx.moveTo).call(cx,X(q[0]),Y(tipY+q[1])));cx.closePath();cx.fillStyle=fill;cx.fill();cx.strokeStyle=stroke;cx.lineWidth=1;cx.stroke();};
+  poly(TOOLS.ram,'rgba(100,116,139,.35)','#64748b');
+  TOOLS.punch.slice(1).forEach((q)=>poly(q,'rgba(148,163,184,.35)','#94a3b8'));
+  poly(TOOLS.punch[0],'rgba(203,213,225,.45)','#cbd5e1');
   // 結果
   // 曲げ始めからこの角度までの間で、いちばん近づいた所（途中で当たって、また離れることもあるため）
   let mn=1e9;for(let a=180;a>=ang;a-=0.5){for(const b of bars(pose(a,fb),fb,off))mn=Math.min(mn,b.g);}
@@ -88,6 +93,6 @@ let raf=null;
 $('play').onclick=()=>{const goal=+$('ang').value;let a=180;cancelAnimationFrame(raf);
   const step=()=>{a=Math.max(goal,a-1.2);$('ang').value=a;draw();if(a>goal)raf=requestAnimationFrame(step);else $('ang').value=goal,draw();};
   $('ang').value=180;step();};
-for(const id of ['ang','fb','off'])$(id).oninput=draw;
+for(const id of ['ang','fb','off','zm'])$(id).oninput=draw;
 draw();
 </script></body></html>

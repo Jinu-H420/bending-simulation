@@ -2366,7 +2366,16 @@ const BendingSimulator = () => {
   const machineCheck = useMemo(() => {
     const m = MACHINE_LIB[machineSel];
     const OH = m.oh + ohAdj;
-    const dieH = Math.max(...dieInfo.polys.flatMap((poly) => poly.map((p) => p[1])));
+    // ダイ高＝機械のベッド（下のテーブル）の上面から、ダイの上面まで。台の図面は床まで描いてあるので、
+    // 一番下（床）まで取ると 1120mm などになり、どの品物でも「上死点でも部品が抜けません」と赤く出ていた（2026-12-14）。
+    // 床まで届いている部品＝ベッド。その上面までを取る。台を付けていないときはダイだけの高さ（今までどおり）
+    const dieH = (() => {
+      const bottoms = dieInfo.polys.map((poly) => Math.max(...poly.map((q) => q[1])));
+      const low = Math.max(...bottoms);
+      if (low < 500) return low;
+      const bed = dieInfo.polys[bottoms.indexOf(low)];
+      return Math.min(...bed.map((q) => q[1]));
+    })();
     const punchPolys0 = buildPunch(punchType, punchFlip, 0, chukanSel);
     const punchH = -Math.min(...punchPolys0.flatMap((poly) => poly.map((p) => p[1])));
     // 各工程で板が金型上面より上に張り出す最大高さ（開始時・完了時の姿勢から）
@@ -3387,7 +3396,7 @@ const BendingSimulator = () => {
             </div>
             <div className="text-[11px] font-mono mb-3 leading-relaxed">
               <span className="text-slate-500">
-                OH {machineCheck.OH}｜ストローク {machineCheck.m.stroke}｜ダイ高 {machineCheck.dieH.toFixed(1)}
+                OH {machineCheck.OH}｜ストローク {machineCheck.m.stroke}｜ダイ高（ベッドの上から） {machineCheck.dieH.toFixed(1)}
                 ｜パンチ組立高 {machineCheck.punchH.toFixed(1)}｜上死点すき間 {machineCheck.gapTDC.toFixed(1)}
                 ｜部品張出し {machineCheck.partRise.toFixed(1)}
               </span>

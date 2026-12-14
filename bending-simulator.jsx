@@ -2645,19 +2645,20 @@ const BendingSimulator = () => {
     }
 
     // 情報表示
-    ctx.font = '13px ui-monospace, monospace';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(`工程 ${step + 1}/${simSeq.length}${simSeq[step] && simSeq[step].kind ? `（${simSeq[step].kind === 'へ' ? 'への字' : '中押し'}）` : ''}　曲げ角度 ${frame.ch.thetaDeg.toFixed(1)}°`, 16, 24);
+    // 絵の左上は切り替えのボタンが載るので、その下に書く（前は y24 でボタンの下に隠れていた）
+    ctx.font = '15px ui-monospace, monospace';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(`工程 ${step + 1}/${simSeq.length}${simSeq[step] && simSeq[step].kind ? `（${simSeq[step].kind === 'へ' ? 'への字' : '中押し'}）` : ''}　曲げ角度 ${frame.ch.thetaDeg.toFixed(1)}°`, 16, 66);
     if (!frame.ch.activeDirOK) {
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText('⚠ この向きでは谷曲げ（下向き）になります。「山谷反転」で裏返してください', 16, 44);
+      ctx.fillText('⚠ この向きでは谷曲げ（下向き）になります。「山谷反転」で裏返してください', 16, 88);
     }
     if (frame.hits.length) {
       ctx.fillStyle = '#fb923c';
       ctx.font = 'bold 14px ui-monospace, monospace';
       ctx.fillText(`⚠ ${frame.where || '工具'}に干渉：${frame.hits.length} 点　食い込み ${(-frame.gap).toFixed(2)}mm`, 16, H - 18);
     } else if (Number.isFinite(frame.gap)) {
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#94a3b8';
       ctx.fillText(`最小すきま ${frame.gap.toFixed(2)}mm（${frame.where || '工具'}）`, 16, H - 18);
     }
     } catch (err) {
@@ -2930,51 +2931,51 @@ const BendingSimulator = () => {
     return { dup, missing };
   }, [seq, bends]);
 
-  const inp = 'w-16 bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-right text-slate-100 text-sm';
-  const sel = 'bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-slate-100 text-sm';
-  const lbl = 'text-slate-400 text-xs';
-  const vbtn = 'px-2 py-0.5 text-xs rounded border border-slate-600 hover:bg-slate-800 text-slate-300';
+  const inp = 'w-20 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-right text-slate-100 text-base';
+  const sel = 'max-w-full min-w-0 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-slate-100 text-base';
+  const lbl = 'text-slate-300 text-sm';
+  const vbtn = 'px-2.5 py-1.5 text-sm rounded border border-slate-600 bg-slate-900/80 hover:bg-slate-800 text-slate-200 whitespace-nowrap';
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 p-4 font-sans">
+    <div className="min-h-screen bg-slate-950 text-slate-200 p-4 font-sans [&_input[type=checkbox]]:w-4 [&_input[type=checkbox]]:h-4">
       <div className="max-w-5xl xl:max-w-none mx-auto">
         <div className="flex items-baseline gap-3 mb-3 flex-wrap">
           <h1 className="text-lg font-bold tracking-wide text-slate-100">曲げ加工シミュレーター</h1>
-          <span className="text-xs text-slate-500">実測金型（V12ダイ＋実機ヤゲン）｜プレスブレーキ干渉判定</span>
+          <span className="text-sm text-slate-400">実測金型（V12ダイ＋実機ヤゲン）｜プレスブレーキ干渉判定</span>
           {folderSupported() ? (
             <button onClick={() => (pendingDir && !cloudConf ? cloudConnect(false) : setCloudOpenPanel(!cloudOpenPanel))}
-              className={`ml-auto px-2 py-0.5 text-xs rounded border ${cloudConf
+              className={`ml-auto px-2 py-1.5 text-sm rounded border ${cloudConf
                 ? 'border-emerald-700 text-emerald-300 hover:bg-emerald-950/40'
                 : pendingDir ? 'border-sky-600 text-sky-300 hover:bg-sky-950/40'
-                : 'border-slate-600 text-slate-400 hover:bg-slate-800'}`}>
+                : 'border-slate-600 text-slate-300 hover:bg-slate-800'}`}>
               {cloudConf ? `● 共有フォルダに保存中${cloudBusy ? '…' : ''}` : pendingDir ? '共有フォルダにつなぐ' : '共有フォルダ保存 未設定'}
             </button>
           ) : (
-            <span className="ml-auto text-[11px] text-slate-500">保存は会社PCのChrome・Edgeで（ここでは見るだけ）</span>
+            <span className="ml-auto text-[13px] text-slate-400">保存は会社PCのChrome・Edgeで（ここでは見るだけ）</span>
           )}
         </div>
         {cloudMsg && !cloudOpenPanel && (
-          <div className="text-[11px] text-slate-400 -mt-2 mb-2 text-right">{cloudMsg}</div>
+          <div className="text-[13px] text-slate-300 -mt-2 mb-2 text-right">{cloudMsg}</div>
         )}
         {cloudOpenPanel && (
-          <div className="mb-3 rounded border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs">
+          <div className="mb-3 rounded border border-slate-700 bg-slate-900/80 px-3 py-2 text-sm">
             {cloudConf ? (
               <>
                 <div className="flex items-center gap-2 flex-wrap mb-2">
                   <span className="text-slate-300">保存先 <b>{cloudConf.name}</b> フォルダ</span>
-                  <span className="text-slate-500">数値を変えると15秒後に自動で保存。実績は記録したときに保存。</span>
+                  <span className="text-slate-400">数値を変えると15秒後に自動で保存。実績は記録したときに保存。</span>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap mb-2">
                   <button disabled={cloudBusy} onClick={() => cloudSend({ current: params })} className={vbtn}>今すぐ保存</button>
                   <input value={saveName} onChange={(e) => setSaveName(e.target.value)} placeholder="名前（例：ハット t6 V20）"
-                    className="bg-slate-800 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-100 w-48" />
+                    className="bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm text-slate-100 w-48" />
                   <button disabled={cloudBusy || !saveName.trim()}
                     onClick={() => { cloudSend({ current: params, saveAs: saveName.trim() }); setSaveName(''); }}
                     className={`${vbtn} disabled:opacity-40`}>名前を付けて保存</button>
                   <button disabled={cloudBusy} onClick={() => cloudOpen(cloudConf)} className={vbtn}>読み直す</button>
                   <input value={who} onChange={(e) => { setWho(e.target.value); try { localStorage.setItem('bendsim.who', e.target.value); } catch { /* 無視 */ } }}
-                    placeholder="このPCの名前（例：事務所PC）" className="bg-slate-800 border border-slate-600 rounded px-2 py-0.5 text-xs text-slate-100 w-40" />
-                  <button onClick={cloudDisconnect} className="ml-auto text-slate-500 hover:text-rose-400">このPCの接続を外す</button>
+                    placeholder="このPCの名前（例：事務所PC）" className="bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm text-slate-100 w-40" />
+                  <button onClick={cloudDisconnect} className="ml-auto text-slate-400 hover:text-rose-400">このPCの接続を外す</button>
                 </div>
                 {cloudSaves.length > 0 && (
                   <div className="max-h-32 overflow-auto space-y-0.5">
@@ -2982,7 +2983,7 @@ const BendingSimulator = () => {
                       <div key={sv.name} className="flex items-center gap-2">
                         <button onClick={() => { applyParams(sv.params); setCloudMsg(`「${sv.name}」を開きました`); }}
                           className="text-sky-300 hover:underline">{sv.name}</button>
-                        <span className="text-slate-500">{fmtAt(sv.at)}</span>
+                        <span className="text-slate-400">{fmtAt(sv.at)}</span>
                         <button onClick={() => cloudSend({ removeSave: sv.name })}
                           className="ml-auto text-slate-600 hover:text-rose-400">消す</button>
                       </div>
@@ -2993,17 +2994,17 @@ const BendingSimulator = () => {
             ) : (
               <>
                 <div className="text-slate-300 mb-1">社内の共有フォルダに保存すると、別のPC・別のアカウントでも続きから開けます。</div>
-                <div className="text-slate-400 mb-2">
+                <div className="text-slate-300 mb-2">
                   「フォルダを選ぶ」→ 上の場所の欄に次を貼り付けて Enter →「フォルダーの選択」→「編集を許可」
-                  <div className="mt-1 font-mono text-slate-200 select-all bg-slate-950 rounded px-2 py-1 inline-block">
+                  <div className="mt-1 font-mono text-slate-200 select-all bg-slate-950 rounded px-2 py-1.5 inline-block">
                     {'\\\\srv02\\共有\\データフォルダ\\ユーザー共有用\\地主\\claudecode\\曲げシミュレーション'}
                   </div>
                 </div>
                 <button disabled={cloudBusy} onClick={() => cloudConnect(true)}
-                  className="px-3 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold">フォルダを選ぶ</button>
+                  className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold">フォルダを選ぶ</button>
               </>
             )}
-            {cloudMsg && <div className="mt-2 text-slate-400">{cloudMsg}</div>}
+            {cloudMsg && <div className="mt-2 text-slate-300">{cloudMsg}</div>}
           </div>
         )}
 
@@ -3015,19 +3016,19 @@ const BendingSimulator = () => {
             <span className="font-bold">
               実績 {recHit.exact.ok ? '曲がりました' : '曲がりませんでした'}
             </span>
-            <span className="text-xs opacity-80">
+            <span className="text-sm opacity-80">
               {recHit.exact.at} 記録／{recHit.exact.n}回
               {recHit.exact.note ? `　${recHit.exact.note}` : ''}
             </span>
             {recHit.exact.ok !== allOK && (
-              <span className="text-xs font-bold text-rose-300">
+              <span className="text-sm font-bold text-rose-300">
                 ⚠ シミュレーションは「{allOK ? '曲がる' : '曲がらない'}」と出しています。実績を優先してください
               </span>
             )}
           </div>
         )}
         {learn && (
-          <div className="rounded-md px-4 py-2 mb-2 border border-sky-700 bg-sky-950/30 text-sky-200 text-xs">
+          <div className="rounded-md px-4 py-2 mb-2 border border-sky-700 bg-sky-950/30 text-sky-200 text-sm">
             実績から学習（この金型・{matType} t{t} の記録 {learn.n}件）：
             {learn.need != null && <>余裕が {learn.need}mm 以上ないと曲がらなかったので、その線で判定しています。</>}
             {learn.allow != null && <>絵で {learn.allow}mm 当たっても曲がった実績があるので、その分は当たりとみなしていません。</>}
@@ -3035,7 +3036,7 @@ const BendingSimulator = () => {
           </div>
         )}
         {!recHit.exact && recMiss && recMiss.miss > 0 && (
-          <div className="rounded-md px-4 py-2 mb-2 border border-amber-700 bg-amber-950/30 text-amber-200 text-xs">
+          <div className="rounded-md px-4 py-2 mb-2 border border-amber-700 bg-amber-950/30 text-amber-200 text-sm">
             この金型・板厚では、シミュレーションが実績と食い違った記録が {recMiss.n} 件中 {recMiss.miss} 件あります。数字を鵜呑みにしないでください
           </div>
         )}
@@ -3059,14 +3060,14 @@ const BendingSimulator = () => {
               （前は「干渉あり」が先に出て、自動で直しても ✕ のまま・戻すボタンは下の「機械・金型」の中だった） */}
           {!allOK && !bentRec && smallVNG && baseDie && baseDie.sel && dieSel !== baseDie.sel && (
             <button onClick={toBaseDie}
-              className="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">
+              className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">
               基準金型 {baseDie.v} にする
             </button>
           )}
           {!allOK && !bentRec && !(noHit && (winNG || lenNG || smallVNG)) && (
             // 曲がらないときは、ここから一押しで曲げ順・突き当て・裏返しを直せるようにする
             <button onClick={autoSetup}
-              className={`px-3 py-1 rounded text-sm font-bold ${winNG || lenNG || smallVNG
+              className={`px-3 py-1.5 rounded text-sm font-bold ${winNG || lenNG || smallVNG
                 ? 'border border-emerald-600 text-emerald-300 hover:bg-emerald-950/60'
                 : 'bg-emerald-600 hover:bg-emerald-500 text-white'}`}>
               曲がる段取りに自動で直す
@@ -3076,7 +3077,7 @@ const BendingSimulator = () => {
             {verdicts.map((v, i) => (
               <button key={i}
                 onClick={() => { setStep(i); setProg(1); setPlaying(false); }}
-                className={`px-2.5 py-1 rounded text-xs font-mono border transition ${
+                className={`px-2.5 py-1.5 rounded text-sm font-mono border transition ${
                   step === i ? 'border-sky-400 bg-sky-900/40' : 'border-slate-700 bg-slate-900'
                 } ${v.firstHit || v.orientationNG || v.reachNG || v.gaugeNG ? 'text-red-300' : 'text-emerald-300'}`}>
                 工程{i + 1}{v.kind ? `（${v.kind === 'へ' ? 'への字' : '中押し'}）` : ''} {v.orientationNG ? '要反転' : v.reachNG ? `✕ フランジ不足(${v.reachNG}mm必要)` : v.gaugeNG ? `✕ 奥の板 ${v.gaugeNG}mm（突き当ては${GAUGE_MAX}まで）` : v.firstHit ? `✕ ${Math.round(v.firstHit.prog * 100)}%で${v.firstHit.where || '工具'}に干渉 ${(-v.firstHit.gap).toFixed(1)}mm` : `○ 余裕${Number.isFinite(v.worst) ? v.worst.toFixed(1) : '—'}mm`}
@@ -3086,7 +3087,7 @@ const BendingSimulator = () => {
         </div>
 
         {smallV && !smallVNG && (
-          <div className="rounded-md px-4 py-2 mb-3 border text-xs bg-amber-950/40 border-amber-700 text-amber-100">
+          <div className="rounded-md px-4 py-2 mb-3 border text-sm bg-amber-950/40 border-amber-700 text-amber-100">
             ◇ 板厚 t{t} の基準は V{smallV.baseV}。いまは小さい V{nobiV} なので、長いものは曲げられないことがあります。
             {smallV.maxL != null ? ` この組み合わせは L ${smallV.maxL}mm まで（実績）。`
               : smallV.recL != null ? ` 登録した実績では L ${smallV.recL}mm まで曲がっています（いま L ${bendLen}mm${bendLen <= smallV.recL ? '・○' : '・その先は確認中'}）。`
@@ -3102,12 +3103,12 @@ const BendingSimulator = () => {
         {linkNote && (
           <div className="rounded-md px-4 py-2 mb-3 border border-sky-700 bg-sky-950/40 text-sky-100 text-sm flex items-start gap-3">
             <div className="whitespace-pre-line">{linkNote}</div>
-            <button onClick={() => setLinkNote('')} className="ml-auto text-sky-300 hover:text-white text-xs shrink-0">閉じる</button>
+            <button onClick={() => setLinkNote('')} className="ml-auto text-sky-300 hover:text-white text-sm shrink-0">閉じる</button>
           </div>
         )}
         {/* 下逃げ（台の実測が無い金型のときだけ表で見ている） */}
         {downWarn && (
-          <div className="rounded-md px-4 py-2 mb-3 border text-xs bg-red-950/40 border-red-800 text-red-200">
+          <div className="rounded-md px-4 py-2 mb-3 border text-sm bg-red-950/40 border-red-800 text-red-200">
             ⚠ 工程{downWarn.step}：曲げ線から {downWarn.w.toFixed(0)}mm のところで {downWarn.depth.toFixed(1)}mm 下がっていますが、
             この金型は {downWarn.allow == null ? 'その距離では下げられません' : `${downWarn.allow}mm までです`}
             （台の実測が無いので折り曲げ表の下逃げで判定しています）
@@ -3121,7 +3122,7 @@ const BendingSimulator = () => {
           </div>
         )}
         {altWorth && altPunch && (altPunch.busy || altPunch.ok || altPunch.win || (altPunch.kuno && altPunch.kuno.length > 0)) && (
-          <div className="rounded-md px-4 py-2 mb-3 border text-xs bg-sky-950/40 border-sky-700 text-sky-100 flex items-center gap-3 flex-wrap">
+          <div className="rounded-md px-4 py-2 mb-3 border text-sm bg-sky-950/40 border-sky-700 text-sky-100 flex items-center gap-3 flex-wrap">
             {altPunch.busy ? (
               <span className="text-sky-300">ほかのヤゲン（くの字など）なら曲がるか調べています…</span>
             ) : altPunch.ok ? (
@@ -3130,7 +3131,7 @@ const BendingSimulator = () => {
                 <span>◇ <b>ヤゲン {altPunch.ok.punch}{altPunch.ok.flip ? '（反転）' : ''}</b> なら曲がります
                   {altPunch.ok.special ? `（くの字の窓に入るので、曲げ長さ ${altPunch.ok.special.win}mm まで）` : ''}
                   {altPunch.ok.lenChk ? <b className="text-amber-300">（要確認：{altPunch.ok.lenChk.why}）</b> : ''}</span>
-                <button onClick={applyAltPunch} className="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold">このヤゲンにする</button>
+                <button onClick={applyAltPunch} className="px-2 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-bold">このヤゲンにする</button>
               </>
             ) : altPunch.win ? (
               <span>◇ <b>{altPunch.win.punch}</b> なら、曲げ長さを {altPunch.win.win}mm 以下にすれば曲がります（いま {bendLen}mm。くの字の窓 {altPunch.win.win}mm を超えています）</span>
@@ -3145,9 +3146,9 @@ const BendingSimulator = () => {
         )}
         {/* 捨て曲げの逃げ道。普通に曲がらないときだけ出す */}
         {suteHint && !nakaOn && (
-          <div className={`rounded-md px-4 py-2 mb-3 border text-xs flex items-center gap-3 flex-wrap ${
+          <div className={`rounded-md px-4 py-2 mb-3 border text-sm flex items-center gap-3 flex-wrap ${
             suteHint.ok ? 'bg-amber-950/50 border-amber-700 text-amber-200'
-                        : 'bg-slate-900 border-slate-700 text-slate-400'}`}>
+                        : 'bg-slate-900 border-slate-700 text-slate-300'}`}>
             {suteHint.ok
               ? `◇ 中押し（捨て曲げ）なら作れます — 底（辺${suteHint.seg}）の内-内 ${suteHint.inner.toFixed(1)}mm に、押し切ったとき上型が片側 ${suteHint.clear.toFixed(1)}mm あけて入ります（底を一旦への字 → 両サイド90° → 底を中押しで戻す）${suteHint.inner < SUTE_MIN_INNER ? `。ただし内-内 ${SUTE_MIN_INNER}mm 未満は現場でまだ確かめていない` : `。現場で確かめてあるのは 立上り ${Math.floor(suteMaxH(suteHint.inner, t))}mm 以内（内-内 ${suteHint.inner.toFixed(1)}mm のとき）`}`
               : suteHint.shortHalf
@@ -3155,14 +3156,14 @@ const BendingSimulator = () => {
               : `◇ 中押し（捨て曲げ）も不可 — 押し切ったとき、刃先から ${suteHint.at}mm の高さで上型が立上りに当たります（内-内 ${suteHint.inner.toFixed(1)}mm、この高さの立上りには ${suteHint.needW}mm 要る。この内-内なら立上りの内側 ${suteHint.maxH}mm まで）`}
             {nakaSeg != null && (
               <button onClick={() => { setNakaOn(true); setStep(0); setProg(0); setPlaying(false); }}
-                className="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold">
+                className="px-2 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold">
                 中押しでシミュレーションする
               </button>
             )}
           </div>
         )}
         {nakaPlan && (
-          <div className="rounded-md px-4 py-2 mb-3 border text-xs bg-amber-950/40 border-amber-700 text-amber-100 flex items-center gap-3 flex-wrap">
+          <div className="rounded-md px-4 py-2 mb-3 border text-sm bg-amber-950/40 border-amber-700 text-amber-100 flex items-center gap-3 flex-wrap">
             <span className="font-bold">中押しでシミュレーション中</span>
             <span>① 底の真ん中を への字（曲げ角度 {nakaAngle}° ＝ <b>山の開き {180 - nakaAngle}°</b>）→ ② 入力どおりの曲げ順 → ③ 中押し（への字を押して平らに戻す）</span>
             {nakaShape && (
@@ -3185,37 +3186,40 @@ const BendingSimulator = () => {
             style={{ touchAction: 'none' }}
             onPointerDown={onPointerDown} onPointerMove={onPointerMove}
             onPointerUp={onPointerUp} onPointerCancel={onPointerUp} />
-          <div className="absolute top-2 left-2 flex flex-wrap gap-1.5">
+          {/* 絵の上のボタン：左右の組が重ならないよう、1つの枠に入れて折り返す（スマホ・狭い幅で字が重なっていた） */}
+          <div className="p-2 sm:p-0 sm:absolute sm:top-2 sm:left-2 sm:right-2 flex flex-wrap justify-between gap-1.5 sm:pointer-events-none">
+          <div className="flex flex-wrap gap-1.5 pointer-events-auto">
             <button
               onClick={() => setShowDim((v) => !v)}
-              className={`px-3 py-0.5 text-xs rounded border font-bold ${showDim
+              className={`px-3 py-1.5 text-sm rounded border font-bold ${showDim
                 ? 'bg-amber-500 border-amber-400 text-slate-900'
                 : 'bg-slate-800/80 border-slate-600 text-slate-300 hover:bg-slate-700'}`}>
               板寸法 {showDim ? 'ON' : 'OFF'}
             </button>
             <button
               onClick={() => setShowDieDim((v) => !v)}
-              className={`px-3 py-0.5 text-xs rounded border font-bold ${showDieDim
+              className={`px-3 py-1.5 text-sm rounded border font-bold ${showDieDim
                 ? 'bg-sky-500 border-sky-400 text-slate-900'
                 : 'bg-slate-800/80 border-slate-600 text-slate-300 hover:bg-slate-700'}`}>
               Vダイ寸法 {showDieDim ? 'ON' : 'OFF'}
             </button>
             <button
               onClick={() => setShowPunchDim((v) => !v)}
-              className={`px-3 py-0.5 text-xs rounded border font-bold ${showPunchDim
+              className={`px-3 py-1.5 text-sm rounded border font-bold ${showPunchDim
                 ? 'bg-emerald-500 border-emerald-400 text-slate-900'
                 : 'bg-slate-800/80 border-slate-600 text-slate-300 hover:bg-slate-700'}`}>
               ヤゲン寸法 {showPunchDim ? 'ON' : 'OFF'}
             </button>
           </div>
-          <div className="absolute top-2 right-2 flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5 pointer-events-auto">
             <button className={vbtn} onClick={() => viewPreset('tip')}>刃先</button>
             <button className={vbtn} onClick={() => viewPreset('std')}>標準</button>
             <button className={vbtn} onClick={() => viewPreset('open')}>開き</button>
             <button className={vbtn} onClick={() => viewPreset('holder')}>ホルダ</button>
             <button className={vbtn} onClick={() => viewPreset('all')}>全体</button>
           </div>
-          <div className="absolute bottom-2 right-3 text-[10px] text-slate-500 font-mono">
+          </div>
+          <div className="hidden sm:block absolute bottom-2 right-3 text-xs text-slate-400 font-mono">
             ドラッグ＝移動 / ホイール＝拡大縮小
           </div>
         </div>
@@ -3233,38 +3237,38 @@ const BendingSimulator = () => {
           <span className={`${lbl} shrink-0`}>ストローク {Math.round(prog * 100)}%</span>
           <input type="range" min={0} max={100} value={Math.round(prog * 100)}
             onChange={(e) => { setPlaying(false); setProg(Number(e.target.value) / 100); }}
-            className="flex-1 accent-sky-500" />
+            className="flex-1 min-w-0 accent-sky-500" />
         </div>
         </div>
         </div>
 
-        <div className="grid md:grid-cols-2 xl:grid-cols-1 min-[112.5rem]:grid-cols-2 gap-3 mt-3 xl:mt-0 xl:w-[500px] min-[112.5rem]:w-[960px] xl:shrink-0">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 min-[112.5rem]:grid-cols-2 gap-3 mt-3 xl:mt-0 xl:w-[560px] min-[112.5rem]:w-[1060px] xl:shrink-0">
           {/* 板形状 */}
           <div className="bg-slate-900 border border-slate-800 rounded-md p-4">
             <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-              <h2 className="text-sm font-bold text-slate-100">
+              <h2 className="text-base font-bold text-slate-100">
                 板形状（{inputMode === 'flat' ? '展開寸法' : inputMode === 'outer' ? '外寸法' : '内寸法'} mm）
               </h2>
-              <div className="flex rounded overflow-hidden border border-slate-600 text-xs">
+              <div className="flex rounded overflow-hidden border border-slate-600 text-sm">
                 <button onClick={() => switchInputMode('flat')}
-                  className={`px-2 py-0.5 whitespace-nowrap ${inputMode === 'flat' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-400'}`}>展開値</button>
+                  className={`px-2 py-1.5 whitespace-nowrap ${inputMode === 'flat' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}`}>展開値</button>
                 <button onClick={() => switchInputMode('outer')}
-                  className={`px-2 py-0.5 whitespace-nowrap ${inputMode === 'outer' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-400'}`}>外寸法</button>
+                  className={`px-2 py-1.5 whitespace-nowrap ${inputMode === 'outer' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}`}>外寸法</button>
                 <button onClick={() => switchInputMode('inner')}
-                  className={`px-2 py-0.5 whitespace-nowrap ${inputMode === 'inner' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-400'}`}>内寸法</button>
+                  className={`px-2 py-1.5 whitespace-nowrap ${inputMode === 'inner' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}`}>内寸法</button>
               </div>
               <div className="flex gap-1 flex-wrap">
-                <span className="text-[11px] text-slate-500 self-center">辺</span>
+                <span className="text-[13px] text-slate-400 self-center">辺</span>
                 <button onClick={() => addSegAt('head')} title="いちばん左（辺1の前）に辺を足す"
-                  className="px-2 py-0.5 text-xs whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800">＋先頭</button>
+                  className="px-2 py-1.5 text-sm whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800">＋先頭</button>
                 <button onClick={() => addSegAt('tail')} title="いちばん右（最後の辺の後）に辺を足す"
-                  className="px-2 py-0.5 text-xs whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800">＋末尾</button>
+                  className="px-2 py-1.5 text-sm whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800">＋末尾</button>
                 <button onClick={addBothEnds} title="両端に辺を足す（コの字 → C形）"
-                  className="px-2 py-0.5 text-xs whitespace-nowrap rounded border border-amber-600 text-amber-300 hover:bg-amber-900/30">＋両端（C形）</button>
+                  className="px-2 py-1.5 text-sm whitespace-nowrap rounded border border-amber-600 text-amber-300 hover:bg-amber-900/30">＋両端（C形）</button>
                 <button onClick={() => removeSegAt('head')} disabled={segs.length <= 2}
-                  className="px-2 py-0.5 text-xs whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800 disabled:opacity-40">－先頭</button>
+                  className="px-2 py-1.5 text-sm whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800 disabled:opacity-40">－先頭</button>
                 <button onClick={() => removeSegAt('tail')} disabled={segs.length <= 2}
-                  className="px-2 py-0.5 text-xs whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800 disabled:opacity-40">－末尾</button>
+                  className="px-2 py-1.5 text-sm whitespace-nowrap rounded border border-slate-600 hover:bg-slate-800 disabled:opacity-40">－末尾</button>
               </div>
             </div>
             <div className="flex items-center gap-2 mb-3 flex-wrap">
@@ -3282,11 +3286,11 @@ const BendingSimulator = () => {
               <span className={`${lbl} ml-3`}>展開長 {effSegs.reduce((a, b) => a + b, 0).toFixed(1)} mm</span>
               {/* 片伸びは外寸法モード以外でも使う（Z段差の外寸換算・最小フランジ）ので、常に出す */}
               <span className={`${lbl} ml-3`}>材質</span>
-              <div className="flex rounded overflow-hidden border border-slate-600 text-xs">
+              <div className="flex rounded overflow-hidden border border-slate-600 text-sm">
                 <button onClick={() => { setMatType('鉄'); applyBaseDie('鉄', t); }}
-                  className={`px-2 py-0.5 ${matType === '鉄' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-400'}`}>鉄</button>
+                  className={`px-2 py-1.5 ${matType === '鉄' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}`}>鉄</button>
                 <button onClick={() => { setMatType('縞'); applyBaseDie('縞', t); }}
-                  className={`px-2 py-0.5 ${matType === '縞' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-400'}`}>縞</button>
+                  className={`px-2 py-1.5 ${matType === '縞' ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-300'}`}>縞</button>
               </div>
               <span className={`${lbl} ml-2`}>V</span>
               <select value={nobiV} onChange={(e) => { const v = Number(e.target.value); setNobiV(v); setNobiOverride(null); switchDieToV(v); }} className={sel}>
@@ -3298,26 +3302,26 @@ const BendingSimulator = () => {
                 <button onClick={() => setNobiOverride(null)} className={vbtn}>自動に戻す</button>
               )}
             </div>
-            <div className="text-[11px] text-slate-500 mb-2">
+            <div className="text-[13px] text-slate-400 mb-2">
               片伸び −{baseNobi.toFixed(2)}／片側
               {nobiOverride != null ? '｜手動入力（実績値）'
                 : nobiLookup ? `｜表 ${matType}・V${nobiV}${nobiLookup.exact ? `・t${t}` : `（t${nobiLookup.tUsed}の行で代用）`}`
                   : `｜⚠ 表に ${matType}・V${nobiV}・t${t} がありません。実績があれば手で入れてください`}
             </div>
             {inputMode === 'outer' && (
-              <div className="text-[11px] font-mono mb-2 space-y-0.5">
+              <div className="text-[13px] font-mono mb-2 space-y-0.5">
                 {bends.every((b) => Math.abs(b.angle - 90) < 1e-6)
-                  ? <div className="text-slate-500">1曲げで両側 −{(baseNobi * 2).toFixed(2)}</div>
-                  : <div className="text-slate-500">内角ごとの片伸び：{nobiAng.map((x, i) => `曲げ${i + 1} ${+(180 - bends[i].angle).toFixed(1)}°→${x.val.toFixed(2)}`).join('／')}
+                  ? <div className="text-slate-400">1曲げで両側 −{(baseNobi * 2).toFixed(2)}</div>
+                  : <div className="text-slate-400">内角ごとの片伸び：{nobiAng.map((x, i) => `曲げ${i + 1} ${+(180 - bends[i].angle).toFixed(1)}°→${x.val.toFixed(2)}`).join('／')}
                       <span className="text-slate-600">（{[...new Set(nobiAng.map((x) => x.src))].join('・')}）</span></div>}
-                <div className="text-slate-500">展開値: {effSegs.map((L) => L.toFixed(1)).join(' / ')}</div>
+                <div className="text-slate-400">展開値: {effSegs.map((L) => L.toFixed(1)).join(' / ')}</div>
                 {zSteps.map((z) => {
                   const sim = zSim && zSim.seg === z.seg ? zSim.outer : null;
                   // 実績が確認中のときは、シミュレーションの値だけで見る
                   const bind = Math.max(Z_ACT_ON && z.val != null ? z.val : 0, sim != null ? sim : 0) || null;
                   const ng = bind != null && z.outer < bind;
                   return (
-                    <div key={z.seg} className={ng ? 'text-rose-400' : 'text-slate-400'}>
+                    <div key={z.seg} className={ng ? 'text-rose-400' : 'text-slate-300'}>
                       {ng ? '⚠' : '◇'} 辺{z.seg} はZ段差 — いま 外-外 {z.outer.toFixed(1)}mm
                       {z.val != null && (!Z_ACT_ON
                         ? <>　／　{z.src === '実績' ? 'シートの実績' : '表の計算'} {z.val}mm（確認中のため判定に使わない）</>
@@ -3331,7 +3335,7 @@ const BendingSimulator = () => {
                   );
                 })}
                 {minFlange.tbl != null && (
-                  <div className={minOutWarn.length ? 'text-rose-400' : 'text-slate-400'}>
+                  <div className={minOutWarn.length ? 'text-rose-400' : 'text-slate-300'}>
                     {minOutWarn.length ? '⚠' : '◇'} 最小フランジ（外寸）— 表 <b className="text-slate-200">{minFlange.tbl}mm</b>
                     　／　幾何 <b className="text-slate-200">{minFlange.geo0.toFixed(1)}mm</b>
                     {minFlange.actOuter != null && minFlange.actOuter < minFlange.geo0 && <>（実績で <b className="text-emerald-300">{minFlange.actOuter.toFixed(1)}mm</b> が曲がった）</>}
@@ -3344,14 +3348,14 @@ const BendingSimulator = () => {
               </div>
             )}
             {inputMode === 'inner' && (
-              <div className="text-[11px] text-slate-500 font-mono mb-2">内寸法をそのまま展開長として計算（伸び値0）</div>
+              <div className="text-[13px] text-slate-400 font-mono mb-2">内寸法をそのまま展開長として計算（伸び値0）</div>
             )}
             <div className="space-y-1.5">
               {/* 辺の数は「曲げの数＋1」。入れ物（展開値・外寸法・内寸法）の長さが食い違っても undefined の欄を出さない */}
               {Array.from({ length: bends.length + 1 }, (_, i) => segs[i]).map((L, i) => (
                 <React.Fragment key={i}>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono text-slate-500 w-10">辺{i + 1}</span>
+                    <span className="text-sm font-mono text-slate-400 w-10">辺{i + 1}</span>
                     <NumField min={2}
                       value={inputMode === 'flat' ? L : inputMode === 'outer' ? outerSegs[i] : innerSegs[i]}
                       onChange={(v) => {
@@ -3363,7 +3367,7 @@ const BendingSimulator = () => {
                   </div>
                   {i < bends.length && (
                     <div className="flex items-center gap-2 pl-6 border-l-2 border-slate-700 ml-3">
-                      <span className="text-xs font-mono text-amber-500 w-12">曲げ{i + 1}</span>
+                      <span className="text-sm font-mono text-amber-500 w-12">曲げ{i + 1}</span>
                       {/* 入力は内角（曲げたあとの板と板のあいだの角度）。中の計算は曲げ角（180−内角）のまま。
                           2026-10-27 ユーザー：内角 172.1° を入れたいのに 7.9 と入れる必要があった */}
                       <NumField value={+(180 - bends[i].angle).toFixed(2)} min={90} max={179.9}
@@ -3383,14 +3387,14 @@ const BendingSimulator = () => {
             {/* 工程の断面図はプレス上での姿勢なので、山谷の指定はこちらで確認する */}
             <div className="mt-3 rounded border border-slate-800 bg-slate-950/60 px-2 py-1.5">
               <div className="flex items-center justify-between mb-0.5">
-                <div className="text-[11px] text-slate-500">出来上がり形状（山谷の指定どおり）</div>
+                <div className="text-[13px] text-slate-400">出来上がり形状（山谷の指定どおり）</div>
                 {picking.length > 0 && (
                   <button onClick={() => { pickingRef.current = []; setPicking([]); }}
                     className={vbtn}>選び直しをやめる</button>
                 )}
               </div>
               <FinishedPreview segs={effSegs} bends={bends} order={bendOrder} onPick={pickBend} />
-              <div className="text-[11px] text-slate-400 mt-0.5">
+              <div className="text-[13px] text-slate-300 mt-0.5">
                 {picking.length > 0
                   ? `曲げる順番を選んでいます — ${picking.length}/${bends.length} 決定。あと ${bends.length - picking.length} か所クリックしてください。`
                   : '丸の数字が曲げる順番です。丸をクリックすると、押した順に 1回目・2回目… と番号を付け直せます。'}
@@ -3400,7 +3404,7 @@ const BendingSimulator = () => {
 
           {/* 金型・段取り */}
           <div className="bg-slate-900 border border-slate-800 rounded-md p-4">
-            <h2 className="text-sm font-bold text-slate-100 mb-3">機械・金型</h2>
+            <h2 className="text-base font-bold text-slate-100 mb-3">機械・金型</h2>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2">
               <label className="flex items-center gap-1.5">
                 <span className={lbl}>機械</span>
@@ -3416,8 +3420,8 @@ const BendingSimulator = () => {
                 <span className={lbl}>mm</span>
               </label>
             </div>
-            <div className="text-[11px] font-mono mb-3 leading-relaxed">
-              <span className="text-slate-500">
+            <div className="text-[13px] font-mono mb-3 leading-relaxed">
+              <span className="text-slate-400">
                 OH {machineCheck.OH}｜ストローク {machineCheck.m.stroke}｜ダイ高（ベッドの上から） {machineCheck.dieH.toFixed(1)}
                 ｜パンチ組立高 {machineCheck.punchH.toFixed(1)}｜上死点すき間 {machineCheck.gapTDC.toFixed(1)}
                 ｜部品張出し {machineCheck.partRise.toFixed(1)}
@@ -3437,24 +3441,24 @@ const BendingSimulator = () => {
             </div>
             {/* 縞板は使える型が決まっている（V25・V40・V80／HD3504NT。2026-09-24 ユーザー確認） */}
             {matDies(matType) && !matDies(matType).includes(dieSel) && (
-              <div className="text-[11px] mb-2 px-2 py-1 rounded border border-amber-600 bg-amber-950/40 text-amber-200">
+              <div className="text-[13px] mb-2 px-2 py-1.5 rounded border border-amber-600 bg-amber-950/40 text-amber-200">
                 ⚠ 縞板で使えるのは V25・V40・V80（HD3504NT）だけです。いまの金型は縞では使いません
               </div>
             )}
             {/* どの金型が「表どおり」なのかを示す。手で替えたときに戻し方が分かるように */}
-            <div className="text-[11px] font-mono mb-2">
+            <div className="text-[13px] font-mono mb-2">
               {baseDie
                 ? <span className={dieSel === baseDie.sel ? 'text-emerald-400' : 'text-amber-400'}>
                     基準金型 {baseDie.v}（{matType}・t{baseDie.exact ? t : `${t}→表のt${baseDie.tUsed}で代用`}／折り曲げ表 2022-04-01）
                     {dieSel === baseDie.sel ? ' — 選択中' : ' — いまは別の金型を選んでいます'}
                     {dieSel !== baseDie.sel && baseDie.sel && (
                       <button onClick={toBaseDie}
-                        className="ml-2 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
+                        className="ml-2 px-1.5 py-1.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
                         基準金型に戻す
                       </button>
                     )}
                   </span>
-                : <span className="text-slate-500">基準金型 — {matType} の表がありません</span>}
+                : <span className="text-slate-400">基準金型 — {matType} の表がありません</span>}
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2">
               <label className="flex items-center gap-1.5">
@@ -3502,7 +3506,7 @@ const BendingSimulator = () => {
                   )}
                 </select>
               </label>
-              <label className="flex items-center gap-1 text-xs text-slate-400" title="ダイ本体の下のホルダ・中間ベース・ベースを干渉判定に含めます。下がるフランジが当たるかはここで決まります。">
+              <label className="flex items-center gap-1 text-sm text-slate-300" title="ダイ本体の下のホルダ・中間ベース・ベースを干渉判定に含めます。下がるフランジが当たるかはここで決まります。">
                 <input type="checkbox" checked={dieBase} onChange={(e) => setDieBase(e.target.checked)} />
                 台（ホルダ・ベース）を含める
               </label>
@@ -3518,7 +3522,7 @@ const BendingSimulator = () => {
                   </label>
                 </>
               )}
-              <label className="flex items-center gap-1.5">
+              <label className="flex items-center gap-1.5 max-w-full min-w-0">
                 <span className={lbl}>パンチ</span>
                 <select value={punchType} onChange={(e) => setPunchType(e.target.value)} className={sel}>
                   {Object.entries(PUNCH_LIB).map(([id, p]) => (
@@ -3548,32 +3552,32 @@ const BendingSimulator = () => {
                   </select>
                 </label>
               )}
-              <label className="flex items-center gap-1.5 text-xs text-slate-400">
+              <label className="flex items-center gap-1.5 text-sm text-slate-300">
                 <input type="checkbox" checked={punchFlip} onChange={(e) => setPunchFlip(e.target.checked)} />
                 ヤゲン反転
               </label>
-              <label className="flex items-center gap-1.5 text-xs text-slate-400">
+              <label className="flex items-center gap-1.5 text-sm text-slate-300">
                 <input type="checkbox" checked={dieFlip} onChange={(e) => setDieFlip(e.target.checked)} />
                 ダイ反転{grooveOrder ? `（いま 左${grooveOrder.left} / 右${grooveOrder.right}）` : '（左右）'}
               </label>
-              <label className="flex items-center gap-1.5 text-xs text-slate-400">
+              <label className="flex items-center gap-1.5 text-sm text-slate-300">
                 <input type="checkbox" checked={showGuide} onChange={(e) => setShowGuide(e.target.checked)} />
                 ガイド線（曲げ開始位置）
               </label>
-              <label className="flex items-center gap-1.5 text-xs text-slate-400">
+              <label className="flex items-center gap-1.5 text-sm text-slate-300">
                 <input type="checkbox" checked={showDim} onChange={(e) => setShowDim(e.target.checked)} />
                 板寸法
               </label>
-              <label className="flex items-center gap-1.5 text-xs text-slate-400">
+              <label className="flex items-center gap-1.5 text-sm text-slate-300">
                 <input type="checkbox" checked={showDieDim} onChange={(e) => setShowDieDim(e.target.checked)} />
                 Vダイ寸法
               </label>
-              <label className="flex items-center gap-1.5 text-xs text-slate-400">
+              <label className="flex items-center gap-1.5 text-sm text-slate-300">
                 <input type="checkbox" checked={showPunchDim} onChange={(e) => setShowPunchDim(e.target.checked)} />
                 ヤゲン寸法
               </label>
             </div>
-            <div className="text-[11px] text-slate-500 font-mono mb-4 leading-relaxed">
+            <div className="text-[13px] text-slate-400 font-mono mb-4 leading-relaxed">
               {`ダイ: ${dieInfo.note}｜V半幅 ${vHalf.toFixed(2)}（キネマティクス支点）`}
               <br />
               {punchType !== 'straight'
@@ -3586,14 +3590,14 @@ const BendingSimulator = () => {
                 : 'パンチ: ストレート（汎用・先端86°）'}
             </div>
 
-            <h2 className="text-sm font-bold text-slate-100 mb-2">自動チェック（曲がるか判定）</h2>
+            <h2 className="text-base font-bold text-slate-100 mb-2">自動チェック（曲がるか判定）</h2>
             <div className="flex flex-wrap gap-2 mb-2">
               <button
                 onClick={() => {
                   const r = searchSequences(part, vHalf, diePolys, punchType, punchFlip, chukanSel, 6);
                   setSeqResults(r); setToolResults(null);
                 }}
-                className="px-3 py-1 text-xs rounded bg-emerald-700 hover:bg-emerald-600 text-white">
+                className="px-3 py-1.5 text-sm rounded bg-emerald-700 hover:bg-emerald-600 text-white">
                 この金型で曲げ順を自動探索
               </button>
               <button
@@ -3601,12 +3605,12 @@ const BendingSimulator = () => {
                   const r = searchTools(part, vW, dieHalf, chukanSel, 8, dieBase, machineSel);
                   setToolResults(r); setSeqResults(null);
                 }}
-                className="px-3 py-1 text-xs rounded bg-sky-700 hover:bg-sky-600 text-white">
+                className="px-3 py-1.5 text-sm rounded bg-sky-700 hover:bg-sky-600 text-white">
                 金型も含めて総当り探索
               </button>
             </div>
             {seqResults && (
-              <div className="mb-3 text-xs">
+              <div className="mb-3 text-sm">
                 {seqResults.sols.length === 0 ? (
                   <span className="text-red-400">この金型では全曲げ順・全姿勢で干渉します（{seqResults.tried}通り検査）。金型総当りを試してください。</span>
                 ) : (
@@ -3616,7 +3620,7 @@ const BendingSimulator = () => {
                       {seqResults.sols.map((sol, i) => (
                         <button key={i}
                           onClick={() => { setSeq(sol); setStep(0); setProg(1); }}
-                          className="px-2 py-0.5 rounded border border-emerald-700 text-emerald-300 hover:bg-emerald-900 font-mono">
+                          className="px-2 py-1.5 rounded border border-emerald-700 text-emerald-300 hover:bg-emerald-900 font-mono">
                           {sol.map((st) => `${st.bend + 1}${st.valley ? '裏' : ''}${st.mirror ? '⇄' : ''}`).join('→')}
                         </button>
                       ))}
@@ -3626,7 +3630,7 @@ const BendingSimulator = () => {
               </div>
             )}
             {toolResults && (
-              <div className="mb-3 text-xs">
+              <div className="mb-3 text-sm">
                 {toolResults.found.length === 0 ? (
                   <span className="text-red-400">候補ダイ{toolResults.diesTried}種×ヤゲン全種で可行解なし。板形状か曲げ角を見直してください。</span>
                 ) : (
@@ -3639,7 +3643,7 @@ const BendingSimulator = () => {
                             setDieSel(r.dieSel); setPunchType(r.punch); setPunchFlip(r.flip);
                             setSeq(r.seq); setStep(0); setProg(1);
                           }}
-                          className="text-left px-2 py-1 rounded border border-sky-800 text-sky-200 hover:bg-sky-950 font-mono">
+                          className="text-left px-2 py-1.5 rounded border border-sky-800 text-sky-200 hover:bg-sky-950 font-mono">
                           ヤゲン{r.punch}{r.flip ? '（反転）' : ''} ＋ {r.dieLabel}｜順:
                           {r.seq.map((st) => ` ${st.bend + 1}${st.valley ? '裏' : ''}${st.mirror ? '⇄' : ''}`).join(' →')}
                         </button>
@@ -3650,11 +3654,11 @@ const BendingSimulator = () => {
               </div>
             )}
 
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-bold text-slate-100">加工手順（曲げる順番・セット向き）</h2>
-              <div className="flex gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
+              <h2 className="text-base font-bold text-slate-100">加工手順（曲げる順番・セット向き）</h2>
+              <div className="flex gap-2 flex-wrap">
                 <button onClick={autoSetup}
-                  className="px-3 py-0.5 text-xs rounded border border-emerald-500 bg-emerald-900/40 text-emerald-200 font-bold hover:bg-emerald-800/60">
+                  className="px-3 py-1.5 text-sm rounded border border-emerald-500 bg-emerald-900/40 text-emerald-200 font-bold hover:bg-emerald-800/60 whitespace-nowrap">
                   自動で段取りを決める
                 </button>
                 <button onClick={findStops} className={vbtn}>突き当てだけ探す</button>
@@ -3664,36 +3668,36 @@ const BendingSimulator = () => {
               </div>
             </div>
             {nakaSeg != null && (
-              <div className="flex items-center gap-2 flex-wrap mb-2 text-xs text-slate-300">
+              <div className="flex items-center gap-2 flex-wrap mb-2 text-sm text-slate-300">
                 <label className="flex items-center gap-1">
                   <input type="checkbox" checked={nakaOn}
                     onChange={(e) => { setNakaOn(e.target.checked); setStep(0); setProg(0); setPlaying(false); }} />
                   中押しで曲げる（底 辺{nakaSeg + 1} の真ん中）
                 </label>
-                <span className="text-slate-500">への字の角度</span>
+                <span className="text-slate-400">への字の角度</span>
                 <NumField value={nakaAngle} min={2} max={60} onChange={(v) => setNakaAngle(v)} className={inp} />
                 <span className="text-amber-300 font-bold self-center">＝ 山の開き {180 - nakaAngle}°</span>
                 {nakaShape && (
-                  <span className="text-[11px] text-slate-400 self-center">
+                  <span className="text-[13px] text-slate-300 self-center">
                     山の高さ 約{nakaShape.rise}mm（底の片側 {nakaShape.half}mm）
                   </span>
                 )}
-                <span className="text-slate-500">（中押しの工程は最後に自動で足します）</span>
+                <span className="text-slate-400">（中押しの工程は最後に自動で足します）</span>
               </div>
             )}
             {autoMsg && (
-              <div className="text-xs mb-2 rounded border border-sky-800 bg-sky-950/50 text-sky-200 px-2 py-1">
+              <div className="text-sm mb-2 rounded border border-sky-800 bg-sky-950/50 text-sky-200 px-2 py-1.5">
                 {autoMsg}
               </div>
             )}
-            <div className="text-xs mb-2">
+            <div className="text-sm mb-2">
               <div className="text-slate-300">
                 曲げる順番　<b className="text-slate-100">{seq.map((s) => `曲げ${s.bend + 1}`).join(' → ')}</b>
               </div>
-              <div className="text-slate-500">▲▼ で順番を入れ替えられます。寸法は入れ直さなくて大丈夫です。</div>
+              <div className="text-slate-400">▲▼ で順番を入れ替えられます。寸法は入れ直さなくて大丈夫です。</div>
             </div>
             {(seqWarn.dup.length > 0 || seqWarn.missing.length > 0) && (
-              <div className="text-xs text-amber-400 mb-2">
+              <div className="text-sm text-amber-400 mb-2">
                 ⚠{seqWarn.dup.length > 0 && ` 曲げ${seqWarn.dup.map((b) => b + 1).join('・')}が2回出ています。`}
                 {seqWarn.missing.length > 0 && ` 曲げ${seqWarn.missing.map((b) => b + 1).join('・')}が工程にありません。`}
               </div>
@@ -3702,26 +3706,26 @@ const BendingSimulator = () => {
               {seq.map((s, i) => (
                 <div key={i} className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded px-2 py-1.5 border ${
                   step === i ? 'border-sky-700 bg-sky-950/30' : 'border-slate-800'}`}>
-                  <span className="text-xs font-mono text-slate-400 w-12">工程{i + 1}</span>
+                  <span className="text-sm font-mono text-slate-300 w-12">工程{i + 1}</span>
                   <div className="flex gap-0.5">
                     <button onClick={() => moveStep(i, -1)} disabled={i === 0}
                       title="ひとつ前にする"
-                      className="px-1.5 py-0.5 text-xs rounded border border-slate-600 text-slate-300 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent">▲</button>
+                      className="px-1.5 py-1.5 text-sm rounded border border-slate-600 text-slate-300 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent">▲</button>
                     <button onClick={() => moveStep(i, 1)} disabled={i === seq.length - 1}
                       title="ひとつ後にする"
-                      className="px-1.5 py-0.5 text-xs rounded border border-slate-600 text-slate-300 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent">▼</button>
+                      className="px-1.5 py-1.5 text-sm rounded border border-slate-600 text-slate-300 hover:bg-slate-800 disabled:opacity-25 disabled:hover:bg-transparent">▼</button>
                   </div>
                   <select value={s.bend} onChange={(e) => setStepConf(i, { bend: Number(e.target.value) })} className={sel}>
                     {bends.map((_, bi) => (
                       <option key={bi} value={bi}>曲げ{bi + 1}</option>
                     ))}
                   </select>
-                  <label className="flex items-center gap-1 text-xs text-slate-400">
+                  <label className="flex items-center gap-1 text-sm text-slate-300">
                     <input type="checkbox" checked={s.mirror}
                       onChange={(e) => setStepConf(i, { mirror: e.target.checked })} />
                     突き当て反転
                   </label>
-                  <label className="flex items-center gap-1 text-xs text-slate-400">
+                  <label className="flex items-center gap-1 text-sm text-slate-300">
                     <input type="checkbox" checked={s.valley}
                       onChange={(e) => setStepConf(i, { valley: e.target.checked })} />
                     山谷反転（裏返し）
@@ -3733,50 +3737,50 @@ const BendingSimulator = () => {
 
             {/* 実績の記録：曲げた／曲げられなかったを残し、次に同じ条件が来たら先に出す */}
             <div className="mt-3 rounded border border-slate-700 bg-slate-950/60 px-3 py-2">
-              <div className="text-xs font-bold text-slate-200 mb-1">
+              <div className="text-sm font-bold text-slate-200 mb-1">
                 {recHit.exact && recHit.exact.ok ? '実績あり（登録済み）' : '実際はどうでしたか'}
               </div>
               {recHit.exact && recHit.exact.ok && (
-                <div className="text-[11px] text-emerald-300 mb-2">
+                <div className="text-[13px] text-emerald-300 mb-2">
                   この段取りは「曲がった」と登録済みです（{recHit.exact.at}／{recHit.exact.n}回）。登録しなくて大丈夫です。
                 </div>
               )}
-              <div className="text-[11px] text-slate-500 mb-2">
+              <div className="text-[13px] text-slate-400 mb-2">
                 記録すると、次に同じ段取りを開いたときに判定より先に出ます。かんたん判定・Z曲げ／コの字判定と同じ所（共有フォルダ bendsim.json）に貯まります。{cloudConf ? '共有フォルダにも保存されます。' : 'このPCに保存されます（右上で共有フォルダにつなぐと、ほかのPCでも見られます）。'}
               </div>
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <button onClick={() => saveResult(true)}
-                  className="px-3 py-1 text-xs rounded border border-emerald-600 text-emerald-300 hover:bg-emerald-900/40">
+                  className="px-3 py-1.5 text-sm rounded border border-emerald-600 text-emerald-300 hover:bg-emerald-900/40">
                   曲がった
                 </button>
                 <button onClick={() => saveResult(false)}
-                  className="px-3 py-1 text-xs rounded border border-rose-600 text-rose-300 hover:bg-rose-900/40">
+                  className="px-3 py-1.5 text-sm rounded border border-rose-600 text-rose-300 hover:bg-rose-900/40">
                   曲がらなかった
                 </button>
                 <input value={who} onChange={(e) => { setWho(e.target.value); try { localStorage.setItem('bendsim.who', e.target.value); } catch { /* 無視 */ } }}
                   placeholder="確かめた人（任意）"
-                  className="w-40 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100" />
+                  className="w-40 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm text-slate-100" />
                 <input value={recSlip} onChange={(e) => setRecSlip(e.target.value)}
                   placeholder="伝票番号（任意）"
-                  className="w-32 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100" />
-                <span className="text-[11px] text-slate-400 self-center">このPC：{deviceId() || '—'}</span>
+                  className="w-32 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm text-slate-100" />
+                <span className="text-[13px] text-slate-300 self-center">このPC：{deviceId() || '—'}</span>
                 <input value={recNote} onChange={(e) => setRecNote(e.target.value)}
                   placeholder="ひとこと（当たった場所など）"
-                  className="flex-1 min-w-40 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-xs text-slate-100" />
+                  className="flex-1 min-w-40 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm text-slate-100" />
               </div>
               {recHit.similar.length > 0 && (
-                <div className="text-[11px] text-slate-400 mb-1">
+                <div className="text-[13px] text-slate-300 mb-1">
                   同じ金型・板厚の記録 {recHit.similar.length}件 —
                   曲がった {recHit.similar.filter((r) => r.ok).length}／
                   曲がらなかった {recHit.similar.filter((r) => !r.ok).length}
                 </div>
               )}
               {records.length > 0 && (
-                <div className="max-h-32 overflow-auto text-[11px] font-mono space-y-0.5">
+                <div className="max-h-32 overflow-auto text-[13px] font-mono space-y-0.5">
                   {records.slice(0, 12).map((r) => (
                     <div key={r.id} className="flex items-center gap-2">
                       <span className={r.ok ? 'text-emerald-400' : 'text-rose-400'}>{r.ok ? '○' : '✕'}</span>
-                      <span className="text-slate-500">{r.at}</span>
+                      <span className="text-slate-400">{r.at}</span>
                       <span className="text-slate-300 truncate">{r.mat}t{r.t}／{(r.dims || []).join('/')}</span>
                       {r.case && r.case.sim != null && r.case.sim !== r.ok && <span className="text-amber-400">判定と相違</span>}
                       <button onClick={() => dropRecord(r.id)}
@@ -3792,14 +3796,14 @@ const BendingSimulator = () => {
                   <input type="file" accept="application/json" className="hidden"
                     onChange={(e) => { if (e.target.files[0]) readRecords(e.target.files[0]); e.target.value = ''; }} />
                 </label>
-                <span className="text-[11px] text-slate-500">記録 {records.length}件</span>
+                <span className="text-[13px] text-slate-400">記録 {records.length}件</span>
               </div>
             </div>
         </div>
         </div>
 
         {/* モデルの前提 */}
-        <div className="mt-3 text-xs text-slate-500 bg-slate-900/60 border border-slate-800 rounded-md p-3 leading-relaxed">
+        <div className="mt-3 text-sm text-slate-400 bg-slate-900/60 border border-slate-800 rounded-md p-3 leading-relaxed">
           金型輪郭は bending.dxf／ヤゲン.dxf／金型.dxf のベクタ座標をそのまま採用（ヤゲン11本・ダイ23個）。
           00300のみ先端R6を12分割近似、他は図面どおり全直線。中間板は全ヤゲンに自動取付、Vインサートは
           単体／スタック取付を選択可。特殊ダイ（凸・段曲げ・フラット）はV支点を手動V幅で近似します。

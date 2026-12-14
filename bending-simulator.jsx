@@ -2834,6 +2834,14 @@ const BendingSimulator = () => {
   };
   // 曲げ順も突き当ても、通る組合せを自分で探して当てはめる。
   // 現場の手を変えずに済む順に試す：いまの順のまま → 逆順 → 順番も総当り。
+  // 基準金型にする（赤い箱のボタンと「機械・金型」の「基準金型に戻す」で共用）
+  const toBaseDie = () => {
+    if (!baseDie || !baseDie.sel) return;
+    const m = Object.keys(MACHINE_DIES).find((k) => MACHINE_DIES[k].main.includes(baseDie.sel));
+    if (m && m !== machineSel) setMachineSel(m);
+    setDieSel(baseDie.sel);
+    setAutoMsg('');
+  };
   const autoSetup = () => {
     const order = seq.map((x) => x.bend);
     const asIs = searchStops(part, seq, vHalf, diePolys, punchType, punchFlip, chukanSel, openGap);
@@ -3008,18 +3016,28 @@ const BendingSimulator = () => {
           <span className="text-lg">{allOK || bentRec ? '○' : '✕'}</span>
           {bentRec && !allOK ? '実績では曲がりました（計算は当たりと出ていますが、実績を優先します）'
             : allOK ? '全工程 曲げ可能（干渉なし）'
-            : !noHit ? '干渉あり — この段取りでは曲がりません'
             : winNG ? `曲げ長さ ${bendLen}mm が窓 ${winNG.win}mm を超えています — 両端の全高部に当たります`
             : lenNG ? `曲げ長さ ${bendLen}mm が上限 ${lenNG.v}mm を超えています — ${lenNG.why}`
             : smallVNG ? (smallVPress ? (smallV.ngL ? `曲げ長さ ${bendLen}mm が長すぎます — 基準より小さいV${nobiV}は L ${smallV.ngL}mm で耐圧が足りません（実績）` : `板厚 t${t} は${smallVNgWhy(smallV, nobiV)}`)
               : `曲げ長さ ${bendLen}mm が長すぎます — 基準より小さいV${nobiV}は L ${smallV.maxL}mm まで（実績）`)
+            : !noHit ? '干渉あり — この段取りでは曲がりません'
             : downWarn ? `下がりがダイ・台に当たります — 曲げ線から ${downWarn.w.toFixed(0)}mm で ${downWarn.depth.toFixed(0)}mm 下がっています`
             : minOutWarn.length ? `最小フランジ ${minFlange.tbl}mm（折り曲げ表）を下回る辺があります`
             : 'Z段差が小さすぎます — 2曲げ目で抜けません'}
-          {!allOK && !bentRec && (
+          {/* 2026-12-14：小さいVが理由の ✕ は段取りでは直らない。箱の中から基準金型にできるようにする
+              （前は「干渉あり」が先に出て、自動で直しても ✕ のまま・戻すボタンは下の「機械・金型」の中だった） */}
+          {!allOK && !bentRec && smallVNG && baseDie && baseDie.sel && dieSel !== baseDie.sel && (
+            <button onClick={toBaseDie}
+              className="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">
+              基準金型 {baseDie.v} にする
+            </button>
+          )}
+          {!allOK && !bentRec && !(noHit && (winNG || lenNG || smallVNG)) && (
             // 曲がらないときは、ここから一押しで曲げ順・突き当て・裏返しを直せるようにする
             <button onClick={autoSetup}
-              className="px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold">
+              className={`px-3 py-1 rounded text-sm font-bold ${winNG || lenNG || smallVNG
+                ? 'border border-emerald-600 text-emerald-300 hover:bg-emerald-950/60'
+                : 'bg-emerald-600 hover:bg-emerald-500 text-white'}`}>
               曲がる段取りに自動で直す
             </button>
           )}
@@ -3047,7 +3065,7 @@ const BendingSimulator = () => {
         )}
         {autoMsg && (
           <div className="rounded-md px-4 py-2 mb-3 border border-emerald-700 bg-emerald-950/40 text-emerald-200 text-sm">
-            {autoMsg}
+            {autoMsg}{!allOK && !bentRec && noHit ? '（当たりは無くなりました。上の ✕ は別の理由です）' : ''}
           </div>
         )}
         {linkNote && (
@@ -3225,7 +3243,10 @@ const BendingSimulator = () => {
               <span className={`${lbl} ml-3`}>曲げ長さ L</span>
               <NumField value={bendLen} min={1} onChange={setBendLen} className={inp} />
               <span className={`${lbl} ${lenNG || winNG || smallVNG ? 'text-rose-400' : 'text-emerald-400'}`}>
-                mm{lenLimit ? ` ／ 上限 ${lenLimit.v}mm` : ''}{lenNG ? ' を超過' : winNG ? ' の窓を超過' : smallVNG ? ' は長すぎ' : ''}
+                mm{!lenNG && !winNG && smallVNG
+                  ? (smallVPress ? (smallV.ngL ? ` ／ V${nobiV} は L ${smallV.ngL}mm で耐圧不足` : ` ／ t${t} は V${nobiV} では曲げられません`)
+                    : ` ／ V${nobiV} は L ${smallV.maxL}mm まで`)
+                  : `${lenLimit ? ` ／ 上限 ${lenLimit.v}mm` : ''}${lenNG ? ' を超過' : winNG ? ' の窓を超過' : ''}`}
               </span>
               <span className={`${lbl} ml-3`}>展開長 {effSegs.reduce((a, b) => a + b, 0).toFixed(1)} mm</span>
               {/* 片伸びは外寸法モード以外でも使う（Z段差の外寸換算・最小フランジ）ので、常に出す */}
@@ -3396,11 +3417,7 @@ const BendingSimulator = () => {
                     基準金型 {baseDie.v}（{matType}・t{baseDie.exact ? t : `${t}→表のt${baseDie.tUsed}で代用`}／折り曲げ表 2022-04-01）
                     {dieSel === baseDie.sel ? ' — 選択中' : ' — いまは別の金型を選んでいます'}
                     {dieSel !== baseDie.sel && baseDie.sel && (
-                      <button onClick={() => {
-                        const m = Object.keys(MACHINE_DIES).find((k) => MACHINE_DIES[k].main.includes(baseDie.sel));
-                        if (m && m !== machineSel) setMachineSel(m);
-                        setDieSel(baseDie.sel);
-                      }}
+                      <button onClick={toBaseDie}
                         className="ml-2 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">
                         基準金型に戻す
                       </button>

@@ -2259,10 +2259,19 @@ const BendingSimulator = () => {
   // 特殊 くの字は曲げ長さが中央の窓に収まるときだけ使える。重いので少し待ってから1本ずつ試す。
   // 上型・ダイに当たって曲がらないときだけ（段差・最小フランジ・長さの✕はヤゲンを替えても直らない）
   const altWorth = !allOK && (!noHit || !!winNG) && zStepWarn.length === 0 && minOutWarn.length === 0 && !lenNG;
+  // 寸法・金型・ヤゲンを入れた直後の ✕ は、いまのヤゲンのまま当たらない段取り（順番・突き当て）があれば自動でそれにする
+  // （2026-12-14 ユーザー「かんたん判定では曲がる判定で、シミュレーションで入力すると曲がらないになる」。PL1.6 コの字 221.6×260×221.6。
+  //   入れた順・突き当てのままでは工程2が柱に当たるが、突き当てを反対にすれば通る。ボタンを押せば直ったが、押す前の ✕ を答えと読まれた。
+  //   2026-09-22 にも「曲げられる段取りがあれば、それを自動で選出するように」）。
+  // 入力が変わったときに1回だけ。そのあと手で順番・突き当てを変えて ✕ にしたときは、勝手に戻さない（inputSig が同じ間は直さない）。
+  // 実績を登録してある段取り・中押しのシミュレーション中も触らない
+  const inputSig = useMemo(() => ({}), [part, vHalf, diePolys, punchType, punchFlip, chukanSel, openGap]);
+  const autoSigRef = useRef(null);
   useEffect(() => {
-    if (!altWorth) { setAltPunch(null); return; }
+    if (!altWorth) { autoSigRef.current = inputSig; setAltPunch(null); return; }
     let cancel = false;
     setAltPunch({ busy: true });
+    if (autoSigRef.current !== inputSig) setAutoMsg('');   // 入力が変わったら、前の段取りの説明は消す
     const ids = Object.keys(PUNCH_LIB);
     const order = [...ids.filter((k) => !PUNCH_LIB[k].special), ...ids.filter((k) => PUNCH_LIB[k].special)];
     const cands = order.flatMap((k) => [[k, false], [k, true]]).filter(([k, f]) => !(k === punchType && f === punchFlip));
@@ -2283,7 +2292,14 @@ const BendingSimulator = () => {
       // まず、いまのヤゲンのまま曲げ順・突き当てを変えれば通るか。通るなら替える必要は無い
       const r0 = await search(punchType, punchFlip);
       if (cancel) return;
-      if (r0.sols.length && !winNG) { setAltPunch(null); return; }
+      if (r0.sols.length && !winNG) {
+        const first = autoSigRef.current !== inputSig;
+        autoSigRef.current = inputSig;
+        setAltPunch(null);
+        if (first && !nakaOn && !recHit.exact) applySeq(r0.sols[0], '入れたままの段取りでは当たるので、当たらない段取りに自動で直しました');
+        return;
+      }
+      autoSigRef.current = inputSig;
       // 特殊 くの字ごとに、形として通るか（曲げ長さは別）。通るなら「L 窓mm 以内なら曲がる」と出す
       const found = {};
       const tryP = async (pid, flip) => {
@@ -2830,7 +2846,13 @@ const BendingSimulator = () => {
     if (!found) { setAutoMsg('この曲げ順では、突き当てをどう変えても通りませんでした。順番も変える「自動で段取りを決める」を試してください。'); return; }
     applySeq(found, '突き当てだけ変えて通りました');
   };
+  // 自動で直した説明は、その段取りのままの間だけ出す（手で順番・突き当てを変えたら消す）
+  const autoSeqRef = useRef(null);
+  useEffect(() => {
+    if (autoSeqRef.current && autoSeqRef.current !== seq) { autoSeqRef.current = null; setAutoMsg(''); }
+  }, [seq]);
   const applySeq = (next, why) => {
+    autoSeqRef.current = next;
     setSeq(next);
     setStep(0); setProg(1); setPlaying(false);
     setAutoMsg(`${why} — ${next.map((x) => `曲げ${x.bend + 1}${x.mirror ? '（突き当て反転）' : ''}${x.valley ? '（裏返し）' : ''}`).join(' → ')}`);
@@ -3029,7 +3051,7 @@ const BendingSimulator = () => {
             : lenNG ? `曲げ長さ ${bendLen}mm が上限 ${lenNG.v}mm を超えています — ${lenNG.why}`
             : smallVNG ? (smallVPress ? (smallV.ngL ? `曲げ長さ ${bendLen}mm が長すぎます — 基準より小さいV${nobiV}は L ${smallV.ngL}mm で耐圧が足りません（実績）` : `板厚 t${t} は${smallVNgWhy(smallV, nobiV)}`)
               : `曲げ長さ ${bendLen}mm が長すぎます — 基準より小さいV${nobiV}は L ${smallV.maxL}mm まで（実績）`)
-            : !noHit ? '干渉あり — この段取りでは曲がりません'
+            : !noHit ? (altPunch && altPunch.busy ? '干渉あり — 当たらない段取りを探しています…' : '干渉あり — この段取りでは曲がりません')
             : downWarn ? `下がりがダイ・台に当たります — 曲げ線から ${downWarn.w.toFixed(0)}mm で ${downWarn.depth.toFixed(0)}mm 下がっています`
             : minOutWarn.length ? `最小フランジ ${minFlange.tbl}mm（折り曲げ表）を下回る辺があります`
             : 'Z段差が小さすぎます — 2曲げ目で抜けません'}

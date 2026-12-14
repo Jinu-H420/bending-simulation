@@ -2844,7 +2844,7 @@ const BendingSimulator = () => {
   // 曲げ順はそのままで、通る突き当て（左右）と裏返しを探して当てはめる。
   const findStops = () => {
     const found = searchStops(part, seq, vHalf, diePolys, punchType, punchFlip, chukanSel, openGap);
-    if (!found) { setAutoMsg('この曲げ順では、突き当てをどう変えても通りませんでした。順番も変える「自動で段取りを決める」を試してください。'); return; }
+    if (!found) { setAutoMsg('この曲げ順では、突き当てをどう変えても通りませんでした。「曲がる段取りに自動で直す」を試してください（順番も変えて探します）。'); return; }
     applySeq(found, '突き当てだけ変えて通りました');
   };
   // 自動で直した説明は、その段取りのままの間だけ出す（手で順番・突き当てを変えたら消す）
@@ -3534,10 +3534,10 @@ const BendingSimulator = () => {
                 </select>
               </label>
               <label className="flex items-center gap-1.5">
-                <span className={lbl}>曲げ長さ</span>
-                <NumField value={bendLen} min={1} onChange={setBendLen} className={inp} />
+                <span className={lbl}>曲げ長さ L</span>
+                <span className="text-base text-slate-100">{bendLen}</span>
                 <span className={`${lbl} ${lenNG || winNG ? 'text-rose-400' : 'text-emerald-400'}`}>
-                  mm
+                  mm（入れるのは「板形状」）
                   {lenLimit ? ` ／ 上限 ${lenLimit.v}mm（${lenLimit.why}）` : ''}
                   {punchSpecial ? ` ／ 窓 ${punchSpecial.win}mm` : ''}
                   {lenNG ? ' を超過' : winNG ? ' の窓を超過' : ' に収まる'}
@@ -3564,18 +3564,7 @@ const BendingSimulator = () => {
                 <input type="checkbox" checked={showGuide} onChange={(e) => setShowGuide(e.target.checked)} />
                 ガイド線（曲げ開始位置）
               </label>
-              <label className="flex items-center gap-1.5 text-sm text-slate-300">
-                <input type="checkbox" checked={showDim} onChange={(e) => setShowDim(e.target.checked)} />
-                板寸法
-              </label>
-              <label className="flex items-center gap-1.5 text-sm text-slate-300">
-                <input type="checkbox" checked={showDieDim} onChange={(e) => setShowDieDim(e.target.checked)} />
-                Vダイ寸法
-              </label>
-              <label className="flex items-center gap-1.5 text-sm text-slate-300">
-                <input type="checkbox" checked={showPunchDim} onChange={(e) => setShowPunchDim(e.target.checked)} />
-                ヤゲン寸法
-              </label>
+              {/* 板寸法・Vダイ寸法・ヤゲン寸法 の切り替えは、絵の左上のボタンだけ（2026-12-14：同じ切り替えが2か所にあった） */}
             </div>
             <div className="text-[13px] text-slate-400 font-mono mb-4 leading-relaxed">
               {`ダイ: ${dieInfo.note}｜V半幅 ${vHalf.toFixed(2)}（キネマティクス支点）`}
@@ -3590,7 +3579,8 @@ const BendingSimulator = () => {
                 : 'パンチ: ストレート（汎用・先端86°）'}
             </div>
 
-            <h2 className="text-base font-bold text-slate-100 mb-2">自動チェック（曲がるか判定）</h2>
+            <h2 className="text-base font-bold text-slate-100 mb-1">自動チェック（曲がるか判定）</h2>
+            <div className="text-[13px] text-slate-400 mb-2">ほかに曲がる段取り・金型の候補を並べます。押した候補がそのまま入ります。</div>
             <div className="flex flex-wrap gap-2 mb-2">
               <button
                 onClick={() => {
@@ -3657,9 +3647,11 @@ const BendingSimulator = () => {
             <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
               <h2 className="text-base font-bold text-slate-100">加工手順（曲げる順番・セット向き）</h2>
               <div className="flex gap-2 flex-wrap">
+                {/* 上の箱の「曲がる段取りに自動で直す」と同じ働き。名前が違って別のボタンに見えていたので、同じ名前にした
+                    （2026-12-14。前は「自動で段取りを決める」。下まで動かしたときも押せるよう、ここにも残す） */}
                 <button onClick={autoSetup}
                   className="px-3 py-1.5 text-sm rounded border border-emerald-500 bg-emerald-900/40 text-emerald-200 font-bold hover:bg-emerald-800/60 whitespace-nowrap">
-                  自動で段取りを決める
+                  曲がる段取りに自動で直す
                 </button>
                 <button onClick={findStops} className={vbtn}>突き当てだけ探す</button>
                 <button onClick={flipAllStops} className={vbtn}>突き当て左右反転</button>

@@ -2898,7 +2898,7 @@ const BendingSimulator = () => {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 p-4 font-sans">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl xl:max-w-none mx-auto">
         <div className="flex items-baseline gap-3 mb-3 flex-wrap">
           <h1 className="text-lg font-bold tracking-wide text-slate-100">曲げ加工シミュレーター</h1>
           <span className="text-xs text-slate-500">実測金型（V12ダイ＋実機ヤゲン）｜プレスブレーキ干渉判定</span>
@@ -3123,6 +3123,12 @@ const BendingSimulator = () => {
           </div>
         )}
 
+        {/* 広い画面（幅1280以上）では 左＝入力・右＝絵 に並べる。絵は下へ動かしても付いてくる
+            （2026-12-14 ユーザー「①から」。絵が画面いっぱいで入力が下に隠れ、絵の上のホイールは拡大になるので下へ進めなかった）。
+            絵は画面の高さに収まる幅まで。狭い画面は今までどおり 絵 → 入力 の縦並び */}
+        <div className="xl:flex xl:flex-row-reverse xl:items-start xl:gap-3">
+        <div className="xl:flex-1 xl:min-w-0 xl:sticky xl:top-2">
+        <div className="mx-auto" style={{ maxWidth: 'calc((100vh - 5.5rem) * 880 / 560)' }}>
         {/* キャンバス */}
         <div className="border border-slate-800 rounded-md overflow-hidden bg-black relative">
           <canvas ref={canvasRef} width={880} height={560}
@@ -3180,8 +3186,10 @@ const BendingSimulator = () => {
             onChange={(e) => { setPlaying(false); setProg(Number(e.target.value) / 100); }}
             className="flex-1 accent-sky-500" />
         </div>
+        </div>
+        </div>
 
-        <div className="grid md:grid-cols-2 gap-3 mt-3">
+        <div className="grid md:grid-cols-2 xl:grid-cols-1 min-[112.5rem]:grid-cols-2 gap-3 mt-3 xl:mt-0 xl:w-[500px] min-[112.5rem]:w-[960px] xl:shrink-0">
           {/* 板形状 */}
           <div className="bg-slate-900 border border-slate-800 rounded-md p-4">
             <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
@@ -3739,6 +3747,7 @@ const BendingSimulator = () => {
                 <span className="text-[11px] text-slate-500">記録 {records.length}件</span>
               </div>
             </div>
+        </div>
         </div>
 
         {/* モデルの前提 */}

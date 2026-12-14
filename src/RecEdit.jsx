@@ -52,7 +52,7 @@ export function RecEditForm({ rec, onSave, onCancel, busy }) {
         <label><span>確かめた人</span><input value={f.who} onChange={up('who')} placeholder="例：曲げ 田中" /></label>
         <label><span>伝票番号</span><input value={f.slip} onChange={up('slip')} /></label>
       </div>
-      <label className="re-note"><span>ひとこと</span>
+      <label className="re-note"><span>メモ</span>
         <textarea rows={2} value={f.note} onChange={up('note')} placeholder="当たった所・お客さん など" />
       </label>
       <div className="re-btns">

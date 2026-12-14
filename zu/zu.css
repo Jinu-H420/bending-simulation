@@ -232,3 +232,8 @@ button.linkish { font: inherit; font-size: 13px; background: none; border: 0; co
 .punch-icon { display: inline-flex; align-items: flex-end; gap: 14px; vertical-align: middle; margin: 0 4px; }
 .punch-one { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
 .punch-cap { font-size: 11px; line-height: 1.25; opacity: .85; text-align: center; }
+
+/* メモの欄（登録のボタンの上にいつも出す） */
+.rec-memo { display: block; margin-top: 8px; }
+.rec-memo span { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.rec-memo .rec-note { margin-top: 0; width: 100%; box-sizing: border-box; font-size: 16px; }

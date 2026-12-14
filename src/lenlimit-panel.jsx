@@ -64,14 +64,14 @@ export function LenLimitPanel({ mat, t, pickV, list, dir, save, drop, msg }) {
         <label><span>確かめた人（任意）</span>
           <input value={who} onChange={(e) => setWho(e.target.value)} placeholder="例：曲げ 田中" />
         </label>
-        <label className="wide"><span>ひとこと（任意）</span>
+        <label className="wide"><span>メモ（任意）</span>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="例：L700 は耐圧で NG" />
         </label>
         <button disabled={!ok} onClick={add}>登録</button>
       </div>
       {msg && <div className="lenreg-hint">{msg}</div>}
       <table className="lenreg-list">
-        <thead><tr><th>型</th><th>最長L</th><th>どこの値</th><th>確かめた人・ひとこと</th><th /></tr></thead>
+        <thead><tr><th>型</th><th>最長L</th><th>どこの値</th><th>確かめた人・メモ</th><th /></tr></thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.k}>

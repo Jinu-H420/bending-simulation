@@ -3734,12 +3734,20 @@ const BendingSimulator = () => {
               </div>
               {recHit.exact && recHit.exact.ok && (
                 <div className="text-[13px] text-emerald-300 mb-2">
-                  この段取りは「曲がった」と登録済みです（{recHit.exact.at}／{recHit.exact.n}回）。登録しなくて大丈夫です。
+                  この段取りは「曲がった」と登録済みです（{recHit.exact.at}／{recHit.exact.n}回{recHit.exact.note ? `／メモ「${recHit.exact.note}」` : ''}）。登録しなくて大丈夫です。
                 </div>
               )}
               <div className="text-[13px] text-slate-400 mb-2">
                 記録すると、次に同じ段取りを開いたときに判定より先に出ます。かんたん判定・Z曲げ／コの字判定と同じ所（共有フォルダ bendsim.json）に貯まります。{cloudConf ? '共有フォルダにも保存されます。' : 'このPCに保存されます（右上で共有フォルダにつなぐと、ほかのPCでも見られます）。'}
               </div>
+              {/* メモは、ボタンを押す前に書けるよう先に置く（2026-12-14 ユーザー「当たるけど曲がるってメモしたいけどできない」） */}
+              <label className="block mb-2">
+                <span className="block text-sm font-bold text-slate-200 mb-1">メモ（任意）</span>
+                <input value={recNote} onChange={(e) => setRecNote(e.target.value)}
+                  placeholder="例：当たるけど曲がる"
+                  className="w-full bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-base text-slate-100" />
+                <span className="block text-[13px] text-slate-400 mt-1">メモを書いてから、下のボタンで登録します。登録済みでも、メモを書いてもう一度押すとメモが入ります。</span>
+              </label>
               <div className="flex items-center gap-2 flex-wrap mb-2">
                 <button onClick={() => saveResult(true)}
                   className="px-3 py-1.5 text-sm rounded border border-emerald-600 text-emerald-300 hover:bg-emerald-900/40">
@@ -3756,9 +3764,6 @@ const BendingSimulator = () => {
                   placeholder="伝票番号（任意）"
                   className="w-32 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm text-slate-100" />
                 <span className="text-[13px] text-slate-300 self-center">このPC：{deviceId() || '—'}</span>
-                <input value={recNote} onChange={(e) => setRecNote(e.target.value)}
-                  placeholder="ひとこと（当たった場所など）"
-                  className="flex-1 min-w-40 bg-slate-800 border border-slate-600 rounded px-2 py-1.5 text-sm text-slate-100" />
               </div>
               {recHit.similar.length > 0 && (
                 <div className="text-[13px] text-slate-300 mb-1">
@@ -3773,7 +3778,7 @@ const BendingSimulator = () => {
                     <div key={r.id} className="flex items-center gap-2">
                       <span className={r.ok ? 'text-emerald-400' : 'text-rose-400'}>{r.ok ? '○' : '✕'}</span>
                       <span className="text-slate-400">{r.at}</span>
-                      <span className="text-slate-300 truncate">{r.mat}t{r.t}／{(r.dims || []).join('/')}</span>
+                      <span className="text-slate-300 truncate">{r.mat}t{r.t}／{(r.dims || []).join('/')}{r.note ? `　「${r.note}」` : ''}</span>
                       {r.case && r.case.sim != null && r.case.sim !== r.ok && <span className="text-amber-400">判定と相違</span>}
                       <button onClick={() => dropRecord(r.id)}
                         className="ml-auto text-slate-600 hover:text-rose-400">消す</button>

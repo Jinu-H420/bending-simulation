@@ -299,6 +299,12 @@ function RecordPanel({ shape, mat, t, dims, L, list, best, recs, dir, pendingDir
             <div className="rec-now">{size}　{mat} t{t}　L{L || '—'}　／　{dieName}</div>
           )}
           <div className="rec-ask">実際はどうでしたか</div>
+          {/* メモは、ボタンを押す前に書けるよう、いつも見える所に置く（2026-12-14 ユーザー「当たるけど曲がるってメモしたいけどできない。
+              曲がったボタンを押すことしかできない」。前は「型・曲げ方・名前・伝票番号を入れる」を開いた中にあった） */}
+          <label className="rec-memo"><span>メモ（任意）</span>
+            <input className="rec-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="例：当たるけど曲がる" />
+          </label>
+          <div className="hint" style={{ marginTop: 2 }}>メモを書いてから、下のボタンで登録します。あとで直すときは、下の表の「直す」。</div>
           <div className="rec-btns">
             <button className="big ok" onClick={() => save(true)}>○ 曲がった（登録）</button>
             <button className="big ng" onClick={() => save(false)}>✕ 曲がらなかった</button>
@@ -332,12 +338,11 @@ function RecordPanel({ shape, mat, t, dims, L, list, best, recs, dir, pendingDir
               </label>
             </div>
           )}
-          {open && <input className="rec-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="ひとこと（当たった所 など）" />}
           {msg && <div className="hint">{msg}</div>}
           <div className="hint">登録には、このPCの番号 <b>{deviceId() || '—'}</b> が自動で付きます（どのPCから登録したか分かるように）。</div>
           {mine.length > 0 && (
             <table className="kt rec-list">
-              <thead><tr><th>日付</th><th>型</th><th>寸法</th><th>L</th><th>曲げ方</th><th>結果</th><th>ひとこと</th><th></th></tr></thead>
+              <thead><tr><th>日付</th><th>型</th><th>寸法</th><th>L</th><th>曲げ方</th><th>結果</th><th>メモ</th><th></th></tr></thead>
               <tbody>
                 {mine.map((r) => (
                   <React.Fragment key={r.id}>

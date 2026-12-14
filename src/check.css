@@ -210,3 +210,8 @@ header p { margin-bottom: 10px; font-size: 13.5px; }
 .punch-cap { font-size: 11px; line-height: 1.25; opacity: .85; text-align: center; }
 .res-punch { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; }
 .res-punch .punch-note { font-size: 12px; opacity: .75; }
+
+/* メモの欄（登録のボタンの上にいつも出す） */
+.rec-memo { display: block; margin-top: 8px; }
+.rec-memo span { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.rec-memo .rec-note { margin-top: 0; width: 100%; box-sizing: border-box; font-size: 16px; }

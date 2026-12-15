@@ -1583,13 +1583,14 @@ function FinishedPreview({ segs, bends, order = [], onPick }) {
     const m = Math.max(x1 - x0, y1 - y0) * 0.04 + sw * 2;
     return { tags, x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m };
   };
-  // 丸の大きさは画面で半径 約10px（枠 幅360×高さ140 として）。形が横長でも小さくなりすぎないように2回合わせる
+  // 丸の大きさは画面で半径 約14px（枠 幅480×高さ280 として）。形が横長でも小さくなりすぎないように2回合わせる
+  // 2026-12-15 ユーザー「出来上がり形状が見づらい。小さくて」→ 絵の高さを 140 → 280、丸と数字も大きく
   let r = sw * 2.6, L = layout(r);
-  for (let k = 0; k < 2; k++) { r = 10 / Math.min(360 / L.w, 140 / L.h); L = layout(r); }
+  for (let k = 0; k < 2; k++) { r = 14 / Math.min(480 / L.w, 280 / L.h); L = layout(r); }
   const tags = L.tags;
   const vb = `${L.x} ${L.y} ${L.w} ${L.h}`;
   return (
-    <svg viewBox={vb} style={{ width: '100%', height: 140 }} preserveAspectRatio="xMidYMid meet">
+    <svg viewBox={vb} style={{ width: '100%', height: Math.round(Math.max(170, Math.min(300, 480 * L.h / L.w))) }} preserveAspectRatio="xMidYMid meet">
       <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="#38bdf8"
         strokeWidth={sw} strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={pts[0][0]} cy={pts[0][1]} r={sw * 1.4} fill="#f59e0b" />

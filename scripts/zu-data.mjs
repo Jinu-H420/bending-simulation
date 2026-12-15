@@ -150,9 +150,11 @@ for (const { r, sel, mach, two } of plan) {
     }
   }
 
-  // コの字の普通の曲げ（904061）の上限。HG のインサートは u_ratio.json、2溝ダイはここで計算する
-  const u = two
-    ? (nobi == null ? null : (() => {
+  // コの字の普通の曲げ（904061）の上限。どの型もここで計算する。
+  // （前は 2溝ダイ以外を public/dash/u_ratio.json＝2026-09-21 に作った表から取っていて、上型の形を直しても古いままだった。
+  //   2026-12-15 ホルダーの上を機械の写真の形に直したときに気づいた。片伸びの無い型だけ、今までどおり表から取る）
+  const u = nobi != null
+    ? ((() => {
       const hLo = Math.max(minOut, reach);
       const pts = W_GRID.map((W) => {
         if (!uOk(nobi, r.t, info, PUNCH, hLo, W)) return { W, H: null };
@@ -162,7 +164,8 @@ for (const { r, sel, mach, two } of plan) {
         return { W, H: +a.toFixed(1) };
       });
       const f = pts.find((q) => q.H != null);
-      return { pts, lo: f ? f.W : null };
+      const old = two ? null : uData.curves.find((c) => c.V === r.V && c.t === r.t && c.mat === r.mat);   // 底Wの下限は前の表の細かい値を残す
+      return { pts, lo: old && old.lo != null ? old.lo : f ? f.W : null };
     })())
     : uData.curves.find((c) => c.V === r.V && c.t === r.t && c.mat === r.mat);
   // くの字で曲げたときの立上り上限（底Wごと）

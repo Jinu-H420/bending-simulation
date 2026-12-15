@@ -619,18 +619,30 @@ function placeRam(punchType, punchFlip, tipY) {
 //   左の壁 約8mm（写真 約9）・右の壁 約22mm（写真 約18）。ホルダの外形はホルダ.dxf より大きい側（当たりは厳しめ）
 //   2026-11-24 ユーザー「ホルダ部分が前のに戻ってる」→ 開いた直後の機械 HD3504NT が前の形（幅115の柱）のままだった。
 //   ユーザー「同じ形にする」→ HD3504NT も HG2203 と同じ形（HD の実測は無い。HG の写真からの概算をそのまま使う）
-const UPPER_HG = { x0: -43, x1: 22, est: true };
-const UPPER_RAM = { hg2203: UPPER_HG, hd3504nt: UPPER_HG };
-const HOLDER_HG_PTS = [
-  [-51.016, 120.7], [-51.016, 56.236],
-  ...HOLDER_PTS.slice(6, 26),          // 左の肩から、下の咥える所を回って、右の締め金の下まで（ホルダ.dxf のまま）
-  [44.2, 58.5], [44.2, 120.7], [22, 120.7], [22, 89.8], [-43, 89.8], [-43, 120.7],
-];
+//   2026-12-15 ユーザー「ホルダーの断面（ホルダー.tdf）と HD と HG の画像です。ホルダーの上は画像のようにしてください」
+//   「ホルダーはどちらも同じです」（12/14「ホルダーの上がホルダーより狭いけど違う」→ 実物を確認してくれた）。
+//   ・ホルダー.tdf は ホルダ.dxf（HOLDER_PTS）と同じ形（幅95.2×高さ150.7）。どちらの機械もこの形をそのまま使う。
+//     11/19 に足した「柱を挟む壁」（HOLDER_HG_PTS）はやめた。
+//   ・ホルダーの上は、ホルダーより幅の広い塊（機械の上の部分）。ホルダーの肩（89.8）に載り、差し込み（幅13・高さ120.7 まで）が中に入る。
+//     右はホルダーの締め金より 約10mm 外（x 54.1）、左は 約−56〜−61。全体の幅 約110〜115（もとの HOLDER_W=115 をホルダーの中心に置いた幅と同じ）。
+//   ・形は機械の画面の写真を、ホルダーの差し込みの右の辺と肩の高さで位置を合わせ、ホルダーの高さ 150.7 で縮尺を合わせて読んだ**概算**。
+//     HG2203：左下は面取り（(−37,95.5)→(−54,126)）、高さ 160〜166 に細い溝。
+//     HD3504NT：差し込みの左に押さえ板（x −54〜−40.5、下は 99）、差し込みの上と左にすき間（高さ 139.8 まで）、左上は面取り。
+//   pts は HOLDER_PTS と同じ座標（x＝ホルダの図の x、y＝ヤゲンの頭から上へ mm）。'T' は上の端（RAM_UP まで）
+const UPPER_RAM = {
+  hg2203: { est: true, pts: [
+    [54.1, 89.8], [54.1, 'T'], [-56, 'T'], [-56, 166], [-20, 166], [-20, 160], [-54, 160], [-54, 126],
+    [-37, 95.5], [-33, 95.5], [-33, 120.7], [-20, 120.7], [-20, 89.8],
+  ] },
+  hd3504nt: { est: true, pts: [
+    [54.1, 89.8], [54.1, 'T'], [-49.5, 'T'], [-49.5, 155.7], [-60.9, 139.8], [-60.9, 119.3], [-54, 119.3], [-54, 99],
+    [-40.5, 99], [-40.5, 139.8], [-20, 139.8], [-20, 89.8],
+  ] },
+};
 const HOLDER_SHOULDER = 89.8;   // ホルダの肩（ヤゲンの頭から上へ。ホルダ.dxf の天面の平らな所）
 function ramOnHolder(punchType, punchFlip, tipY, up) {
-  const a = punchFlip ? -up.x1 : up.x0, b = punchFlip ? -up.x0 : up.x1;
-  const top = tipY - (punchTopOf(punchType) + HOLDER_SHOULDER);
-  return [[a, top], [b, top], [b, top - RAM_UP], [a, top - RAM_UP]];
+  const H = punchTopOf(punchType);
+  return up.pts.map(([x, h]) => [punchFlip ? -x : x, tipY - (H + (h === 'T' ? HOLDER_SHOULDER + RAM_UP : h))]);
 }
 
 // 干渉判定に渡す工具ひとそろい。ヤゲンだけ見ていると、背の高い形状で
@@ -652,11 +664,11 @@ function toolsFor(punchType, punchFlip, tipY, chukanSel, diePolys) {
   // 以前はホルダ.dxf のホルダも重ねて描いていたが、中間板と同じ場所の二重描きだったので外した。
   const up = punchType !== 'straight' && UPPER_RAM[diePolys.upper];
   if (up) {
-    // ヤゲン＋ホルダ（ホルダ.dxf の実測の形）＋細い柱
+    // ヤゲン＋ホルダ（ホルダ.dxf の実測の形）＋その上の機械の部分（ホルダーより広い。差し込みが中に入る）
     const tool = PUNCH_LIB[punchType].pts.map(([x, y]) => [punchFlip ? -x : x, y + tipY]);
-    const punchPolys = [tool, placeHolder(punchType, punchFlip, tipY, HOLDER_HG_PTS)];
+    const punchPolys = [tool, placeHolder(punchType, punchFlip, tipY)];
     const ram = ramOnHolder(punchType, punchFlip, tipY, up);
-    return { punchPolys, holder: null, ram, ramOver: true, polys: [...diePolys, ...punchPolys, ram],
+    return { punchPolys, holder: null, ram, ramOver: false, polys: [...diePolys, ...punchPolys, ram],
              names: [...diePolys.map((p) => (p.isFloor ? '床' : 'ダイ・台')), 'ヤゲン', 'ホルダ', '柱（機械上部）'] };
   }
   const punchPolys = buildPunch(punchType, punchFlip, tipY, chukanSel);
@@ -2499,11 +2511,11 @@ const BendingSimulator = () => {
       ctx.fillText(`床（ダイ上面から ${Math.round(floorY)}mm）`, 8, ty(floorY) - 6);
     }
     // ホルダと柱。当たっている相手が見えないと理由が分からないので必ず描く
-    if (frame.ram && !frame.ramOver) drawPoly(frame.ram, '#12151b', '#5b6472');
+    if (frame.ram && !frame.ramOver) drawPoly(frame.ram, '#272c37', '#9aa3b5');   // 機械の上の部分＝グレー
     if (frame.holder) drawPoly(frame.holder, '#181c24', '#7c8797');
     frame.punchPolys.forEach((poly, i) =>
-      drawPoly(poly, i === 0 ? '#10201c' : '#141821', i === 0 ? '#4ade80' : '#8a93a8'));
-    if (frame.ram && frame.ramOver) drawPoly(frame.ram, '#12151b', '#5b6472');   // 柱がホルダにはまっている（差し込みは柱に隠れる）
+      drawPoly(poly, i === 0 ? '#10201c' : '#14244a', i === 0 ? '#4ade80' : '#60a5fa'));   // ヤゲン＝緑、ホルダー（中間板）＝青
+    if (frame.ram && frame.ramOver) drawPoly(frame.ram, '#272c37', '#9aa3b5');   // 柱がホルダにはまっている（差し込みは柱に隠れる）
 
     // ガイド線：曲げ開始前（ストローク0%）の板位置。AMNC画面との目視比較用
     if (showGuide && prog > 0.005) {

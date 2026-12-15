@@ -28,8 +28,17 @@ function idb(mode, fn) {
     };
   });
 }
+// 選ぶのは「曲げシミュレーション」フォルダ。その中の「実績シート」などを選ぶと、実績が別のファイルに分かれてしまう
+// （2026-11-23〜12-15：1台が「実績シート」につながっていて、登録した5件が 実績シート\bendsim.json に入り、
+//   ほかのPC・判定から見えていなかった。2026-12-16 に1つにまとめた）。中のフォルダは選べないようにし、覚えていたものも使わない。
+const INNER = ['実績シート', '履歴', '段違い'];
+export const innerFolder = (dir) => !!dir && INNER.includes(dir.name);
 export const loadFolder = async () => {
-  try { return (await idb('readonly', (s) => s.get('dir'))) || null; } catch { return null; }
+  try {
+    const d = (await idb('readonly', (s) => s.get('dir'))) || null;
+    if (innerFolder(d)) { await keepFolder(null); return null; }   // 中のフォルダを覚えていたら捨てる → 「共有フォルダを選ぶ」からやり直してもらう
+    return d;
+  } catch { return null; }
 };
 const keepFolder = (h) => idb('readwrite', (s) => (h ? s.put(h, 'dir') : s.delete('dir'))).catch(() => {});
 
@@ -43,6 +52,9 @@ export async function permission(dir, ask) {
 
 export async function pickFolder() {
   const dir = await window.showDirectoryPicker({ id: 'bendsim', mode: 'readwrite' });
+  if (innerFolder(dir)) {
+    throw Object.assign(new Error(`選んだのは「${dir.name}」フォルダです。その1つ上の「曲げシミュレーション」フォルダを選んでください`), { friendly: true });
+  }
   await keepFolder(dir);
   return dir;
 }
